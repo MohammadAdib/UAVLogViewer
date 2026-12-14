@@ -1102,17 +1102,28 @@ export default {
             const update = function (updatedPositions) {
                 const altitude = height - updatedPositions[0].height;
                 const globe = this.viewer.scene.globe;
-                if (altitude < 0) {
+                // more than a metre under the ground or the water (not a vehicle standing on it,
+                // whose height can round to just under it)
+                const below = altitude < -1;
+                if (below) {
                     globe.showGroundAtmosphere = true;
-                    globe.translucency.enabled = true;
-                } else {
-                    globe.translucency.enabled = false;
+                }
+                if (globe.translucency.enabled !== below) {
+                    globe.translucency.enabled = below;
+                    // requestRenderMode: nothing draws the change otherwise
+                    this.viewer.scene.requestRender();
                 }
             }.bind(this);
 
             if (this.state.vehicle === "boat") {
                 update([position]);
                 console.log("skipping sample");
+            } else if (!this.viewer.terrainProvider.availability) {
+                // the flat globe (no terrain tileset): the ground is at height 0. Cesium can't
+                // sample it, and the globe stayed see-through, hiding the track
+                update([
+                    new Cartographic(position.longitude, position.latitude, 0),
+                ]);
             } else {
                 const promise = sampleTerrainMostDetailed(
                     this.viewer.terrainProvider,
