@@ -1,7 +1,9 @@
 # UAV Log Viewer
 
 A browser-based log viewer for MAVLink telemetry (`.tlog`) and dataflash (`.bin`)
-logs. Live demo: [plot.ardupilot.org](http://plot.ardupilot.org).
+logs. This fork, in a dark redesign: <https://mohammadadib.github.io/UAVLogViewer/>
+(deployed from `main` by `.github/workflows/deploy.yml`). The original:
+[plot.ardupilot.org](http://plot.ardupilot.org).
 
 ![log seeking](preview.gif "Logo Title Text 1")
 

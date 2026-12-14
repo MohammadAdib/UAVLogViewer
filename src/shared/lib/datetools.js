@@ -94,7 +94,8 @@ function leapSecondsGPS(unixSeconds) {
 // (best effort — CORS may block it), then silently keeps the fallback.
 export async function initLeapSeconds() {
     const candidates = [
-        new URL("/leap-seconds.list", window.location.origin), // public/
+        // public/, next to the page: the app may be served from a sub-path (GitHub Pages)
+        new URL("leap-seconds.list", document.baseURI),
         "https://data.iana.org/time-zones/data/leap-seconds.list", // best effort
     ];
 
