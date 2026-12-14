@@ -5,6 +5,7 @@ import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import eslint from "vite-plugin-eslint2";
 import { viteStaticCopy } from "vite-plugin-static-copy";
+import { VitePWA } from "vite-plugin-pwa";
 
 // The commit the app is built from, shown in the sidebar. Read from .git instead of running git;
 // in a worktree .git is a file naming its git directory. "unknown" without a repository.
@@ -43,6 +44,86 @@ function gitCommit() {
 // runtime from CESIUM_BASE_URL: its built folders go next to index.html
 const CESIUM_FOLDERS = ["Workers", "ThirdParty", "Assets", "Widgets"];
 
+// Installed, the app is an "Open with…" target for these (src/app/main.js takes the file)
+const LOG_TYPES = {
+    "application/x-ardupilot-dataflash": [".bin"],
+    "application/x-mavlink-tlog": [".tlog"],
+};
+
+// The installable app (PWA), set up as 3DViewer's and VidBandit's are
+const pwa = VitePWA({
+    // 'prompt' so a new deploy never reloads the page under someone (see App.vue)
+    registerType: "prompt",
+    includeAssets: [
+        "favicon.ico",
+        "favicon.svg",
+        "apple-touch-icon-180x180.png",
+    ],
+    manifest: {
+        // relative to the manifest: the app works wherever it is served from (base: "./")
+        id: "./",
+        name: "UAV Log Viewer",
+        short_name: "UAV Logs",
+        description:
+            "Plot and replay ArduPilot .bin, MAVLink .tlog and DJI logs in 3D. Nothing is uploaded.",
+        theme_color: "#0a0b10",
+        background_color: "#0a0b10",
+        display: "standalone",
+        display_override: ["window-controls-overlay", "standalone"],
+        start_url: "./",
+        scope: "./",
+        categories: ["productivity", "utilities", "navigation"],
+        icons: [
+            { src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
+            { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
+            {
+                src: "pwa-512x512.png",
+                sizes: "512x512",
+                type: "image/png",
+                purpose: "any",
+            },
+            {
+                src: "maskable-icon-512x512.png",
+                sizes: "512x512",
+                type: "image/png",
+                purpose: "maskable",
+            },
+        ],
+        file_handlers: [{ action: "./", accept: LOG_TYPES }],
+        // each log opens in its own window: a window holds one log
+        launch_handler: { client_mode: "navigate-new" },
+    },
+    workbox: {
+        // the app, its libraries and all of Cesium's runtime files (workers, decoders, widgets,
+        // and the assets: the offline globe imagery, sky and star data), ~18 MB, so that logs
+        // open and replay offline. The big media (the vehicle models, the sample log and the
+        // home overlay image, another ~16 MB) are cached when first used instead.
+        globPatterns: [
+            "*.{html,ico,svg,png,list}",
+            "static/**/*",
+            "{Workers,ThirdParty,Widgets,Assets}/**/*",
+        ],
+        globIgnores: ["static/*.glb", "static/*.tlog", "static/home2-*.png"],
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+        navigateFallback: "index.html",
+        // the terrain and the upload backend are the server's, never the app's page
+        navigateFallbackDenylist: [/\/quantized\//, /\/upload/, /\/eniro\//],
+        runtimeCaching: [
+            {
+                // the models, the sample log and the overlay image left out of the precache
+                urlPattern: ({ url, sameOrigin }) =>
+                    sameOrigin &&
+                    /\/static\/[^/]+\.(glb|tlog|png)$/.test(url.pathname),
+                handler: "CacheFirst",
+                options: {
+                    cacheName: "media",
+                    expiration: { maxEntries: 40 },
+                },
+            },
+        ],
+    },
+});
+
 export default defineConfig(({ command, mode }) => ({
     // relative URLs: dist/ works wherever it is served from
     base: "./",
@@ -56,6 +137,7 @@ export default defineConfig(({ command, mode }) => ({
                 rename: { stripBase: 4 },
             })),
         }),
+        pwa,
         // lint the sources while developing, fixing what ESLint can fix (it rewrites them)
         command === "serve" && mode !== "test" && eslint({ fix: true }),
     ],

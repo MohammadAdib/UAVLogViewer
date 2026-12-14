@@ -223,7 +223,7 @@
                     <polyline
                         :points="fitnessPoints"
                         fill="none"
-                        stroke="#2E3F54"
+                        stroke="#5ee7ff"
                         stroke-width="1.5"
                     />
                 </svg>
@@ -1391,21 +1391,23 @@ h5 {
 h6 {
     margin: 0 0 6px;
     padding-bottom: 3px;
-    border-bottom: 1px solid #d2d6dc;
-    font-size: 11px;
-    letter-spacing: 0.5px;
-    color: #2e3f54;
+    border-bottom: 1px solid var(--line);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--dim);
 }
 
 div.section {
-    border: 1px solid #d2d6dc;
-    border-radius: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
     width: fit-content;
     max-width: 100%;
     padding: 8px 10px;
     margin-bottom: 8px;
     box-sizing: border-box;
-    background: rgb(255 255 255 / 45%);
+    background: rgb(255 255 255 / 3%);
 }
 
 table {
@@ -1429,9 +1431,9 @@ table.results td {
 }
 
 table.results th {
-    border-bottom: 1px solid #d2d6dc;
+    border-bottom: 1px solid var(--line);
     font-weight: 700;
-    color: #4b5563;
+    color: var(--muted);
 }
 
 table.results th:first-child,
@@ -1445,12 +1447,12 @@ table.results td.actions {
 }
 
 .fitness-better {
-    color: #1a7f37;
+    color: #4ade80;
     font-weight: 700;
 }
 
 .fitness-worse {
-    color: #b00;
+    color: #f472b6;
     font-weight: 700;
 }
 
@@ -1459,19 +1461,19 @@ table.results td.actions {
 }
 
 .hint {
-    color: #9a6700;
+    color: #facc15;
     font-style: italic;
 }
 
 .fitness-chart {
     display: block;
-    background: #f3f5f8;
-    border: 1px solid #d2d6dc;
-    border-radius: 3px;
+    background: var(--well);
+    border: 1px solid var(--line);
+    border-radius: 8px;
 }
 
 .chart-caption {
     margin-top: 3px;
-    color: #4b5563;
+    color: var(--muted);
 }
 </style>

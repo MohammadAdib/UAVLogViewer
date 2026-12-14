@@ -67,7 +67,6 @@
                         </li>
                     </template>
                 </template>
-                <li v-else>Please plot something first.</li>
             </ul>
             <!-- BUTTONS -->
             <div class="btns-wrapper">
@@ -214,29 +213,18 @@ export default {
 };
 </script>
 <style scoped>
-/* MAIN */
+/* MAIN: as tall as its rows, nothing when nothing is plotted */
 .plot-wrapper {
-    min-height: 160px;
-    overflow: hidden;
-    overflow-y: scroll;
-}
-
-/* COLOR PICKER */
-
-ul.colorpicker {
-    font-family: Montserrat, sans-serif;
+    overflow: hidden auto;
 }
 
 ul.colorpicker li {
-    text-align: center;
     cursor: default;
     font-size: 13px;
-    padding-top: 1px;
 }
 
 ul.colorpicker li:hover {
-    background-color: #1e2536;
-    border-left: 3px solid #1e2536;
+    background: none;
 }
 
 ul.colorpicker li a {
@@ -244,15 +232,14 @@ ul.colorpicker li a {
 }
 
 li.field {
+    padding: 3px 0 3px 6px;
     line-height: 26px;
-    padding-left: 20px;
-    font-size: 90%;
 }
 
 li.plotsetup {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 6px;
 }
 
 li.plotsetup .expression-editor {
@@ -268,6 +255,25 @@ li.plotsetup .remove-button {
 li.plotsetup .remove-button {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    color: var(--muted);
+    transition:
+        background 0.15s,
+        color 0.15s;
+}
+
+li.plotsetup .remove-button:hover {
+    background: rgb(236 72 153 / 14%);
+    color: #ff8fb8;
+}
+
+li.plotsetup .remove-button i {
+    margin: 0;
+    color: inherit;
+    font-size: 12px;
 }
 
 /* Axis toggle -- cycles through state.allAxis on click */
@@ -276,25 +282,27 @@ li.plotsetup .remove-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 2rem;
-    height: 2rem;
-    padding: 0 0.75rem;
-    border: 1px solid rgb(133 133 133);
-    border-radius: 4px;
-    background: #1a1e24;
-    color: #fff;
-    font-family: inherit;
-    font-size: 0.8125rem;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--well);
+    color: var(--text);
+    font: 12px var(--mono);
     cursor: pointer;
-    transition: background-color 0.15s ease;
+    transition:
+        background 0.15s,
+        border-color 0.15s;
 }
 
 .axis-toggle:hover {
-    background: color-mix(in srgb, #1a1e24 92%, white);
+    border-color: var(--line-2);
+    background: var(--fill-hover);
 }
 
 .axis-toggle:focus-visible {
-    box-shadow: inset 0 0 0 2px rgb(212 127 0 / 60%);
+    border-color: rgb(94 231 255 / 60%);
     outline: none;
 }
 
@@ -306,43 +314,58 @@ li.plotsetup .remove-button {
 
 .btns-wrapper {
     display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    margin: 0.625rem 1.25rem;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 6px 12px;
 }
 
 .add-expression,
 .save-preset {
     display: inline-flex;
+    flex: 1 1 auto;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    height: 2rem;
-    padding: 0 0.75rem;
-    border: 1px solid rgb(91 100 117 / 76%);
-    border-radius: 4px;
-    background: #1a1e24;
-    color: #fff;
-    font-family: inherit;
-    font-size: 0.8125rem;
+    gap: 7px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-ctl);
+    background: var(--fill);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
     cursor: pointer;
-    transition: background-color 0.15s ease;
+    transition:
+        background 0.15s,
+        border-color 0.15s,
+        transform 0.1s;
+}
+
+.add-expression {
+    flex-basis: 100%;
 }
 
 .add-expression:hover,
 .save-preset:hover {
-    background: color-mix(in srgb, #1a1e24 92%, white);
+    border-color: var(--line-2);
+    background: var(--fill-hover);
+}
+
+.add-expression:active,
+.save-preset:active {
+    transform: scale(0.97);
 }
 
 .add-expression:focus-visible,
 .save-preset:focus-visible {
-    box-shadow: inset 0 0 0 2px rgb(212 127 0 / 60%);
+    border-color: rgb(94 231 255 / 60%);
     outline: none;
 }
 
 .add-expression i,
 .save-preset i {
     margin: 0;
+    color: var(--accent);
 }
 
 .expand--open {
@@ -355,6 +378,12 @@ li.plotsetup .remove-button {
 
 .is-open .expand--open {
     display: inline;
+}
+
+li.error {
+    padding: 0 8px;
+    font-size: 12px;
+    line-height: 1.4;
 }
 
 li.error i {

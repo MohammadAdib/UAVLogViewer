@@ -203,47 +203,55 @@ export default {
 .code-input {
     box-sizing: border-box;
     width: 100%;
-    height: 2rem;
-    padding: 0 0.75rem;
-    border: 1px solid rgb(133 133 133);
-    border-radius: 4px;
-    background-color: #fff;
-    color: #141924;
-    caret-color: #141924;
-    font-family: monospace;
-    font-size: 0.8125rem;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--well);
+    color: var(--text);
+    caret-color: var(--accent);
+    font: 12px var(--mono);
+    outline: none;
+    transition: border-color 0.15s;
 }
 
 .code-input::placeholder {
-    color: #a0a8b8;
+    color: var(--dim);
 }
 
-.code-input:focus-visible {
-    border-color: #d47f00;
-    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
-    outline: none;
+.code-input:hover {
+    border-color: var(--line-2);
+}
+
+.code-input:focus {
+    border-color: rgb(94 231 255 / 40%);
 }
 
 .suggestions-box {
     position: fixed;
-    text-align: left;
-    max-height: 10rem;
-    overflow-y: auto;
-    background: #fff;
-    border: 1px solid rgb(133 133 133);
-    border-radius: 4px;
-    color: #141924;
     z-index: 1000;
-    box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
+    max-height: 12rem;
+    padding: 4px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--glass-strong);
+    box-shadow: 0 10px 40px -10px rgb(0 0 0 / 60%);
+    color: var(--text);
+    text-align: left;
+    backdrop-filter: blur(18px) saturate(1.4);
+    font: 12px var(--mono);
 }
 
 .suggestion-item {
-    padding: 0.25rem 0.5rem;
+    padding: 4px 8px;
+    border-radius: 6px;
     line-height: 1.25rem;
     cursor: pointer;
 }
 
 .suggestion-item.selected {
-    background: color-mix(in srgb, #fff 92%, black);
+    background: rgb(94 231 255 / 12%);
+    color: var(--accent);
 }
 </style>

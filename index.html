@@ -1,12 +1,26 @@
 <!doctype html>
-<html lang="en" style="height: 100%">
+<html lang="en" data-bs-theme="dark" style="height: 100%">
     <head>
         <meta charset="utf-8" />
-        <meta name="description" content="online viewer for UAV log files" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>UAV Log Viewer</title>
-        <!-- no icon yet: without this the browser requests a /favicon.ico that does not exist -->
-        <link rel="icon" href="data:," />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <title>UAV Log Viewer — ArduPilot .bin, .tlog and DJI logs</title>
+        <meta
+            name="description"
+            content="Installable viewer for drone logs: open ArduPilot DataFlash .bin, MAVLink .tlog and DJI logs right in your browser, plot any field and replay the flight in 3D. Nothing is uploaded."
+        />
+        <meta name="theme-color" content="#0a0b10" />
+        <meta name="color-scheme" content="dark" />
+        <link rel="icon" href="/favicon.ico" sizes="48x48" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+        <meta property="og:title" content="UAV Log Viewer" />
+        <meta
+            property="og:description"
+            content="Plot and replay ArduPilot .bin, MAVLink .tlog and DJI logs in your browser, in 3D. Nothing is uploaded."
+        />
         <!-- Google tag (gtag.js): one loader, one config call per property -->
         <script
             async
@@ -23,8 +37,8 @@
             gtag("config", "G-YTKXG38B06");
         </script>
     </head>
-    <!-- inline, so that Bootstrap's body background does not override it -->
-    <body style="background-color: black; height: 100%">
+    <!-- inline, so the page is dark before any stylesheet loads -->
+    <body style="background-color: #0a0b10; height: 100%">
         <div id="app"></div>
         <script type="module" src="/src/app/main.js"></script>
     </body>

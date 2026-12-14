@@ -1,63 +1,72 @@
 <template>
-    <div class="nav-side-menu col-lg-2">
+    <aside class="nav-side-menu glass">
         <!-- HEADER -->
-        <h1 class="brand">
-            <a class="github" href="https://github.com/ardupilot/uavlogviewer">
-                <img :src="githubIcon" alt="UAV Log Viewer on GitHub" />
+        <header class="brand">
+            <a class="brand-home" href="./" title="UAV Log Viewer">
+                <svg class="logo" viewBox="0 0 512 512" aria-hidden="true">
+                    <g transform="translate(256 258)">
+                        <path d="M160-145-170 0-28 40Z" fill="#5ee7ff" />
+                        <path d="M160-145-28 40 30 160Z" fill="#ec4899" />
+                        <path d="M-28 40 30 160-62 104Z" fill="#8b5cf6" />
+                    </g>
+                </svg>
+                <h1 class="title">UAV Log Viewer</h1>
             </a>
-            <a href="/"
-                ><b>UAV</b> Log Viewer<i class="fa-solid fa-plane"></i></a
-            ><a
-                class="github"
-                href="https://ardupilot.org/copter/docs/common-uavlogviewer.html"
-                ><img
-                    :src="wikiIcon"
-                    alt="UAV Log Viewer in the ArduPilot wiki"
-            /></a>
-        </h1>
-        <!-- TABHOLDER -->
-        <i
-            v-collapse-toggle="'menucontent'"
-            class="fa-solid fa-bars fa-2x toggle-btn"
-        ></i>
-        <Collapse name="menucontent" class="menu-content" visible>
-            <span v-if="state.file" class="filename"
-                >Current file: {{ state.file }}</span
+            <span v-if="state.file && state.logType" class="log-badge">{{
+                state.logType
+            }}</span>
+            <span class="spacer"></span>
+            <!-- narrow windows: shows and hides the menu -->
+            <button
+                v-collapse-toggle="'menucontent'"
+                type="button"
+                class="ui-btn ghost icon sm toggle-btn"
+                title="Menu"
             >
-            <div class="tabholder">
-                <!-- Home -->
-                <a
-                    v-if="!state.processDone"
-                    :class="selected === 'home' ? 'selected' : ''"
-                    @click="selected = 'home'"
-                >
-                    <i class="fa-solid fa-house"></i>Home</a
-                >
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        </header>
+        <!-- TABHOLDER -->
+        <Collapse name="menucontent" class="menu-content" visible>
+            <div v-if="state.file" class="filename" :title="state.file">
+                <i class="fa-regular fa-file-lines"></i>
+                <span>{{ state.file }}</span>
+            </div>
+            <!-- the tabs come with a log: before, the panel only holds the file manager -->
+            <nav
+                v-if="
+                    state.processDone || (state.mapAvailable && !state.showMap)
+                "
+                class="tabholder"
+            >
                 <!-- Plot -->
-                <a
+                <button
                     v-if="state.processDone"
+                    type="button"
                     :class="selected === 'plot' ? 'selected' : ''"
                     @click="selected = 'plot'"
                 >
-                    <i class="fa-solid fa-chart-line"></i>Plot</a
-                >
-                <!-- 3D: reopens the 3D view after its close button -->
-                <a
+                    <i class="fa-solid fa-chart-line"></i>Plot
+                </button>
+                <!-- 3D: reopens the 3D view after it was closed -->
+                <button
                     v-if="state.mapAvailable && !state.showMap"
+                    type="button"
                     title="Show the 3D view"
                     @click="state.showMap = true"
                 >
-                    <i class="fa-solid fa-cube"></i>3D</a
-                >
-                <!-- more -->
-                <a
+                    <i class="fa-solid fa-cube"></i>3D
+                </button>
+                <!-- tools -->
+                <button
                     v-if="state.processDone"
+                    type="button"
                     :class="selected === 'other' ? 'selected' : ''"
                     @click="selected = 'other'"
                 >
-                    <i class="fa-solid fa-ellipsis-vertical"></i>
-                </a>
-            </div>
+                    <i class="fa-solid fa-toolbox"></i>Tools
+                </button>
+            </nav>
         </Collapse>
         <!-- TOGGLE MENU -->
         <div class="menu-list">
@@ -68,131 +77,126 @@
                 </div>
                 <div v-if="selected === 'home'">
                     <Dropzone />
-                    <span class="buildinfo">Commit {{ state.commit }}</span>
-                    <span class="buildinfo">Built {{ state.buildDate }}</span>
+                    <div class="buildinfo">
+                        <span>Commit {{ state.commit }}</span>
+                        <span>Built {{ state.buildDate }}</span>
+                    </div>
                 </div>
-                <div v-if="selected === 'other'">
+                <div v-if="selected === 'other'" class="tools">
                     <!-- PARAM/MESSAGES/RADIO -->
-                    <hr />
-                    <a class="centered-section"> Show / hide </a>
+                    <h2 class="ui-heading">Show / hide</h2>
                     <div v-if="state.processDone" class="show-hide">
-                        <label v-if="state.params">
-                            <i class="fa-solid fa-gears circle"></i>
+                        <label v-if="state.params" class="tile">
                             <input v-model="state.showParams" type="checkbox" />
-                            <a class="check-font"> Parameters </a>
+                            <i class="fa-solid fa-gears"></i>
+                            <span>Parameters</span>
                         </label>
-                        <label>
-                            <i class="fa-solid fa-gamepad circle"></i>
+                        <label class="tile">
                             <input v-model="state.showRadio" type="checkbox" />
-                            <a class="check-font"> Radio Sticks </a>
+                            <i class="fa-solid fa-gamepad"></i>
+                            <span>Radio Sticks</span>
                         </label>
-                        <label>
-                            <i class="fa-solid fa-compass circle"></i>
+                        <label class="tile">
                             <input v-model="state.showMagfit" type="checkbox" />
-                            <a class="check-font"> Mag Fit Tool </a>
+                            <i class="fa-solid fa-compass"></i>
+                            <span>Mag Fit Tool</span>
                         </label>
-                        <label>
-                            <i class="fa-solid fa-compass circle"></i>
+                        <label class="tile">
                             <input
                                 v-model="state.showEkfHelper"
                                 type="checkbox"
                             />
-                            <a class="check-font"> EKF helper </a>
+                            <i class="fa-solid fa-compass-drafting"></i>
+                            <span>EKF helper</span>
                         </label>
-                        <label v-if="state.textMessages">
-                            <i class="fa-solid fa-comment circle"></i>
+                        <label v-if="state.textMessages" class="tile">
                             <input
                                 v-model="state.showMessages"
                                 type="checkbox"
                             />
-                            <a class="check-font"> Messages </a>
+                            <i class="fa-solid fa-comment"></i>
+                            <span>Messages</span>
                         </label>
-                        <label>
-                            <i class="fa-solid fa-plane-departure circle"></i>
+                        <label class="tile">
                             <input
                                 v-model="state.showAttitude"
                                 type="checkbox"
                             />
-                            <a class="check-font"> Attitude </a>
+                            <i class="fa-solid fa-plane-departure"></i>
+                            <span>Attitude</span>
                         </label>
-                        <button
-                            v-if="!recording"
-                            type="button"
-                            class="menu-action"
-                            @click="startCapture"
+                        <label
+                            class="tile"
+                            title="Show a widget with the detected sensors"
                         >
-                            <i class="fa-solid fa-play circle"></i>
-                            <a class="check-font"> Record </a>
-                        </button>
-                        <button
-                            v-if="recording"
-                            type="button"
-                            class="menu-action"
-                            @click="stopCapture"
-                        >
-                            <i class="fa-solid fa-stop circle"></i>
-                            <a class="check-font"> End Rec </a>
-                        </button>
-                        <a
-                            v-if="chunks"
-                            class="menu-action"
-                            :href="downloadURL"
-                            :download="fileName"
-                        >
-                            <i class="fa-solid fa-download circle"></i>
-                            <span class="check-font download-text">
-                                Download
-                            </span>
-                        </a>
-                        <button
-                            v-if="state.logType === 'tlog'"
-                            type="button"
-                            class="menu-action"
-                            @click="downloadTrimmed"
-                        >
-                            <i
-                                class="fa-solid fa-download circle"
-                                title="Download a log with starting and end time matching the current views"
-                            >
-                            </i>
-                            <a class="check-font"> Trimmed log </a>
-                        </button>
-                        <label>
-                            <i
-                                class="fa-solid fa-microchip circle"
-                                title="Show a widget with the detected sensors"
-                            >
-                            </i>
                             <input
                                 v-model="state.showDeviceIDs"
                                 type="checkbox"
                             />
-                            <a class="check-font"> Sensors </a>
+                            <i class="fa-solid fa-microchip"></i>
+                            <span>Sensors</span>
                         </label>
                     </div>
-                    <div v-if="state.files" class="show-hide">
+                    <h2 class="ui-heading">Capture</h2>
+                    <div class="actions">
+                        <button
+                            v-if="!recording"
+                            type="button"
+                            class="ui-btn block"
+                            @click="startCapture"
+                        >
+                            <i class="fa-solid fa-circle-dot"></i> Record the
+                            screen
+                        </button>
+                        <button
+                            v-if="recording"
+                            type="button"
+                            class="ui-btn block recording"
+                            @click="stopCapture"
+                        >
+                            <i class="fa-solid fa-stop"></i> End recording
+                        </button>
+                        <a
+                            v-if="chunks"
+                            class="ui-btn block"
+                            :href="downloadURL"
+                            :download="fileName"
+                        >
+                            <i class="fa-solid fa-download"></i> Download the
+                            recording
+                        </a>
+                        <button
+                            v-if="state.logType === 'tlog'"
+                            type="button"
+                            class="ui-btn block"
+                            title="Download a log with starting and end time matching the current views"
+                            @click="downloadTrimmed"
+                        >
+                            <i class="fa-solid fa-scissors"></i> Trimmed log
+                        </button>
+                    </div>
+                    <template v-if="state.files">
+                        <h2 class="ui-heading">Files</h2>
                         <ul class="files-list">
-                            <span class="files-header">Files:</span>
                             <li
                                 v-for="filename in Object.keys(state.files)"
                                 :key="filename"
-                                href="#"
                                 @click="downloadFile(filename)"
                             >
                                 <i class="fa-solid fa-file-arrow-down"></i>
-                                {{ filename }}
+                                <span>{{ filename }}</span>
                             </li>
                         </ul>
-                    </div>
-                    <div>
+                    </template>
+                    <h2 class="ui-heading">Radio</h2>
+                    <div class="radio-mode">
                         <label for="radio-mode"
-                            ><i class="fa-solid fa-gamepad"></i> Radio
-                            Mode</label
+                            ><i class="fa-solid fa-gamepad"></i> Mode</label
                         >
                         <select
                             id="radio-mode"
                             v-model="state.radioMode"
-                            class="cesium-button"
+                            class="ui-select"
                         >
                             <option value="1">1</option>
                             <option value="2">2</option>
@@ -201,7 +205,7 @@
                 </div>
             </Collapse>
         </div>
-    </div>
+    </aside>
 </template>
 <script>
 import Dropzone from "@/features/loader/components/SideBarFileManager.vue";
@@ -210,16 +214,12 @@ import { store } from "@/shared/stores/index.js";
 import { downloadData } from "@/shared/lib/download.js";
 import PlotSetup from "@/features/plot/components/PlotSetup.vue";
 import Collapse from "@/shared/ui/Collapse.vue";
-import githubIcon from "@/assets/images/GitHub-Mark-64px.png";
-import wikiIcon from "@/assets/images/wiki.svg";
 
 export default {
     name: "Sidebar",
     components: { PlotSetup, MessageMenu, Dropzone, Collapse },
     data() {
         return {
-            githubIcon,
-            wikiIcon,
             selected: "home",
             state: store,
             chunks: false,
@@ -294,384 +294,370 @@ export default {
 };
 </script>
 <style scoped>
-@media (min-width: 575px) and (max-width: 992px) {
-    a {
-        padding: 2px 60px 2px 55px;
+/* the brand row and the tabs, as on 3DViewer's and VidBandit's top bars */
+.brand {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: 54px;
+    padding: 0 8px 0 14px;
+    border-bottom: 1px solid var(--line);
+}
+
+.brand-home {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.logo {
+    width: 26px;
+    height: 26px;
+    flex: none;
+    filter: drop-shadow(0 4px 12px rgb(139 92 246 / 45%));
+}
+
+.title {
+    margin: 0;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.log-badge {
+    margin-left: 6px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: rgb(94 231 255 / 12%);
+    color: var(--accent);
+    font: 10px/1 var(--mono);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.spacer {
+    flex: 1;
+}
+
+.brand .ui-btn {
+    color: var(--muted);
+}
+
+.brand .ui-btn:hover {
+    color: var(--text);
+}
+
+.toggle-btn {
+    display: none;
+}
+
+.filename {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 10px 0;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-ctl);
+    background: var(--fill);
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.filename i {
+    margin: 0;
+    color: var(--accent);
+}
+
+.filename span {
+    overflow: hidden;
+    color: var(--text);
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.tabholder {
+    display: flex;
+    gap: 2px;
+    padding: 6px;
+    border-bottom: 1px solid var(--line);
+}
+
+.tabholder button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--muted);
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background 0.15s,
+        color 0.15s;
+}
+
+.tabholder button i {
+    margin: 0;
+    font-size: 13px;
+}
+
+.tabholder button:hover {
+    color: var(--text);
+}
+
+.tabholder button.selected {
+    background: rgb(255 255 255 / 8%);
+    color: var(--text);
+}
+
+.tabholder button.selected i {
+    color: var(--accent);
+}
+
+.menu-list {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+}
+
+/* on the panel inside, so that the closed menu (narrow windows) takes no room */
+.menu-list > .menu-content {
+    padding: 4px 8px 16px;
+}
+
+.buildinfo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 18px 12px 0;
+    color: var(--dim);
+    font: 10.5px/1.5 var(--mono);
+}
+
+/* TOOLS TAB */
+
+.tools {
+    padding: 10px 4px 0;
+}
+
+.tools .ui-heading {
+    margin: 14px 2px 8px;
+}
+
+.tools .ui-heading:first-child {
+    margin-top: 4px;
+}
+
+.show-hide {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 6px;
+}
+
+/* a tool window's on/off tile: the checkbox is the tile */
+.tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 70px;
+    margin: 0;
+    padding: 10px 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgb(255 255 255 / 3%);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition:
+        background 0.15s,
+        border-color 0.15s,
+        color 0.15s;
+}
+
+.tile input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.tile i {
+    margin: 0;
+    font-size: 17px;
+}
+
+.tile:hover {
+    border-color: var(--line-2);
+    background: rgb(255 255 255 / 6%);
+    color: var(--text);
+}
+
+.tile:has(input:checked) {
+    border-color: rgb(94 231 255 / 45%);
+    background: rgb(94 231 255 / 8%);
+    color: var(--text);
+}
+
+.tile:has(input:checked) i {
+    color: var(--accent);
+}
+
+.tile:has(input:focus-visible) {
+    box-shadow: 0 0 0 3px rgb(94 231 255 / 25%);
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.actions .ui-btn {
+    justify-content: flex-start;
+    font-weight: 600;
+}
+
+.actions .recording {
+    border-color: rgb(236 72 153 / 45%);
+    background: rgb(236 72 153 / 16%);
+    color: #ff9fcf;
+}
+
+.files-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.files-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.files-list li:hover {
+    background: var(--fill-hover);
+}
+
+.files-list i {
+    margin: 0;
+    color: var(--accent);
+}
+
+.radio-mode {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 2px;
+}
+
+.radio-mode label {
+    color: var(--muted);
+}
+
+.radio-mode i {
+    margin: 0 6px 0 0;
+}
+
+.radio-mode .ui-select {
+    width: 90px;
+}
+
+@media only screen and (max-width: 991px) {
+    .toggle-btn {
+        display: inline-flex;
+    }
+
+    /* the menu closed: the brand row is the whole bar */
+    .nav-side-menu:not(:has(.collapse.show)) .brand {
+        border-bottom-color: transparent;
     }
 }
 </style>
 
 <style>
-span.buildinfo {
-    font-size: 70%;
-    margin-left: 30px;
-    display: block;
-    opacity: 0.5;
-}
-
-a.section {
-    margin-left: 6px;
-}
-
-a.centered-section {
-    text-align: center;
-    display: block;
-}
-
-.nav-side-menu.col-lg-2 {
-    padding: 0;
-}
-
-/* NAV SIDE MENU */
+/* NAV SIDE MENU: a glass panel at the left of the stage (Layout.vue) */
 
 .nav-side-menu {
-    overflow-x: hidden;
-    padding: 0;
-    background: linear-gradient(0deg, rgb(20 25 36) 51%, rgb(37 47 71) 100%);
     position: fixed;
-    top: 0;
-    height: 100%;
-    color: rgb(255 255 255);
+    top: var(--top);
+    bottom: var(--gap);
+    left: var(--gap);
+    z-index: 1002;
+    display: flex;
+    flex-direction: column;
+    width: var(--side-w);
+    overflow: hidden;
+    color: var(--text);
 }
 
-.nav-side-menu .toggle-btn {
-    display: none;
-}
-
-/* UL/LI */
+/* the lists of the plot tab (plot setup, presets, message fields) */
 
 .nav-side-menu ul,
 .nav-side-menu li {
-    list-style: none;
-    padding: 0;
     margin: 0;
-    line-height: 35px;
+    padding: 0;
+    list-style: none;
+    line-height: 32px;
     cursor: pointer;
-}
-
-.nav-side-menu ul .sub-menu li.active a,
-.nav-side-menu li .sub-menu li.active a {
-    color: #cc8812;
-}
-
-.nav-side-menu ul .sub-menu li,
-.nav-side-menu li .sub-menu li {
-    background-color: #181c20;
-    border: none;
-    line-height: 28px;
-    border-bottom: 1px solid #23282e;
-    margin-left: 0;
-}
-
-.nav-side-menu ul .sub-menu li:hover,
-.nav-side-menu li .sub-menu li:hover {
-    background-color: #020203;
-}
-
-.nav-side-menu ul .sub-menu li::before,
-.nav-side-menu li .sub-menu li::before {
-    content: "\f105";
-    display: inline-block;
-    padding-left: 10px;
-    padding-right: 10px;
-    vertical-align: middle;
 }
 
 .nav-side-menu li {
-    padding-left: 0;
-    border-left: 3px solid #2e353d;
-    border-bottom: 1px solid #23282e;
-}
-
-.nav-side-menu li a i {
-    padding-left: 0;
-    width: 20px;
-    padding-right: 20px;
+    border-radius: 8px;
+    transition: background 0.15s;
 }
 
 .nav-side-menu li:hover {
-    border-left: 3px solid #01204191;
-    background-color: rgb(52 70 100 / 33.6%);
-    transition: all 1s ease;
+    background: var(--fill-hover);
 }
 
-i {
-    margin: 8px;
-}
-
-/* SHOW / HIDE */
-
-.show-hide {
-    text-align: center;
-}
-
-.circle {
-    cursor: pointer;
-
-    /* the icon is the circle: Font Awesome 7 gives icons a width through this variable */
-    --fa-width: 52px;
-
-    margin-left: 8px;
-    background-color: rgb(47 60 83 / 63%);
-    width: 52px;
-    height: 52px;
-    padding: 17px;
-    border-radius: 50px;
-}
-
-.circle:hover {
-    background-color: rgb(58 71 94 / 63%);
-    box-shadow: 0 0 12px 0 rgb(24 106 173 / 28.1%);
-}
-
-.show-hide .menu-action {
-    display: inline-block;
-    padding: 6px;
-    border: 0;
-    background: none;
-    color: inherit;
-    text-decoration: none;
-}
-
-.show-hide input[type="checkbox"] {
-    display: none;
-    visibility: hidden;
-}
-
-.check-font {
-    padding: 0;
-    font-size: 13px;
-}
-
-/* SCROLLBAR -- white thumb to stand out against the dark sidebar gradient.
-   App.vue's #paneContent scrollbar (dark) handles the widgets, so these rules
-   are scoped to .nav-side-menu to leave that untouched. */
-
-.nav-side-menu,
-.nav-side-menu * {
-    scrollbar-width: thin; /* Firefox: thin bar */
-    scrollbar-color: rgb(255 255 255 / 60%) transparent; /* Firefox: white thumb on empty track */
-}
-
-.nav-side-menu::-webkit-scrollbar,
-.nav-side-menu ::-webkit-scrollbar {
-    width: 12px; /* matches prior size, no layout shift */
-    background-color: rgb(0 0 0 / 0%);
-}
-
-.nav-side-menu::-webkit-scrollbar-thumb,
-.nav-side-menu ::-webkit-scrollbar-thumb {
-    border-radius: 5px; /* matches prior radius */
-    box-shadow: inset 0 0 6px rgb(0 0 0 / 10%); /* preserves prior subtle inset */
-    background: rgb(
-        255 255 255 / 60%
-    ); /* white thumb, replacing the blue gradient */
-}
-
-/* BRAND */
-
-.fa-plane {
-    margin: 8px;
-    font-size: 18px;
-}
-
-.brand {
-    text-align: center;
-    font-size: 22px;
-    padding-left: 0;
-    line-height: 50px;
-    margin-bottom: 0;
-    color: rgb(54 72 114);
-    background-color: rgb(248 248 248 / 91.8%);
+.nav-side-menu a.section {
     display: block;
+    padding: 0 6px;
+    color: var(--text);
+    font-weight: 600;
 }
 
-.brand a {
-    text-decoration: none;
-    color: rgb(54 72 114);
+.nav-side-menu .section i,
+.nav-side-menu .expand {
+    color: var(--muted);
+    font-size: 11px;
 }
 
-.github img {
-    float: left;
-    max-height: 30px;
-    margin-left: 8px;
-    margin-top: 10px;
-}
+/* MEDIA QUERIES: narrow windows put the panel across the top, opened from the menu button */
 
-a:hover {
-    text-decoration: none;
-}
-
-/* TABHOLDER */
-
-.tabholder {
-    display: flex;
-    flex-flow: row wrap;
-    justify-content: space-evenly;
-    overflow: hidden;
-    padding: 0 0 12px;
-    cursor: pointer;
-    font-size: 16px;
-}
-
-/* without a log there is no file name above the tabs to keep them off the header */
-.tabholder:first-child {
-    padding-top: 12px;
-}
-
-.tabholder a {
-    background: rgb(41 51 75);
-    float: left;
-    padding: 2px 9px;
-    border: 1px solid rgb(91 100 117 / 76%);
-    border-radius: 30px;
-}
-
-a.selected {
-    color: rgb(247 248 248);
-    box-shadow: 0 0 12px 0 rgb(125 125 125 / 55%);
-}
-
-.tabholder a:hover {
-    box-shadow: 0 0 12px 0 rgb(125 125 125 / 55%);
-    transition: all 1s ease;
-}
-
-/* LABELS */
-
-label {
-    display: block;
-    padding: 6px;
-}
-
-.wingspan-text {
-    width: 20%;
-    border: none;
-    border-radius: 3px;
-    background-color: rgb(175 177 175);
-}
-
-/* MEDIA QUERIES */
-
-@media only screen and (max-width: 992px) {
+@media only screen and (max-width: 991px) {
     .nav-side-menu {
-        position: fixed;
-        width: 100%;
-        height: auto;
-        max-height: 100%;
-        z-index: 1002;
+        right: var(--gap);
+        bottom: auto;
+        width: auto;
+        max-height: calc(100% - var(--top) - var(--gap));
     }
 
-    .nav-side-menu .toggle-btn {
-        display: block;
-        cursor: pointer;
-        position: absolute;
-        right: 10px;
-        margin: 0;
-        top: 5px;
-        z-index: 10;
-        padding: 3px;
-        background-color: rgb(248 248 248 / 76.9%);
-        color: rgb(58 58 58);
-        height: auto;
-        width: 40px;
-        text-align: center;
-        border-radius: 2px;
+    .nav-side-menu .menu-list {
+        flex: 0 1 auto;
     }
-
-    main {
-        margin-top: 45px;
-    }
-
-    .col-lg-10 {
-        max-width: 100%;
-        height: 93%;
-    }
-
-    .col-md-9 {
-        max-width: 100%;
-    }
-}
-
-/* MIN */
-
-@media only screen and (min-width: 991px) and (max-width: 1439px) {
-    .nav-side-menu.col-lg-2 {
-        width: 27%;
-        max-width: 27%;
-    }
-
-    .col-lg-10 {
-        max-width: 73%;
-    }
-
-    main {
-        height: 100%;
-    }
-}
-
-@media only screen and (min-width: 1440px) and (max-width: 2000px) {
-    .nav-side-menu.col-lg-2 {
-        width: 20%;
-        max-width: 20%;
-    }
-
-    main {
-        height: 100%;
-    }
-
-    .col-lg-10 {
-        max-width: 80%;
-    }
-}
-
-@media only screen and (min-width: 2000px) {
-    .nav-side-menu.col-lg-2 {
-        width: 15%;
-        max-width: 15%;
-    }
-
-    main {
-        height: 100%;
-    }
-
-    .col-lg-10 {
-        max-width: 85%;
-    }
-}
-
-.filename {
-    display: block;
-    text-align: center;
-    opacity: 0.8;
-    margin: 6px;
-}
-
-.download-text {
-    color: #fff;
-    text-decoration: none;
-}
-
-.download-text:hover {
-    text-decoration: none;
-    color: #fff;
-}
-
-ul.files-list {
-    margin: 40px;
-    border: solid 1px gray;
-    border-radius: 15px;
-    text-align: left;
-    padding-left: 10px;
-    cursor: default;
-}
-
-.files-list li {
-    border-left: none;
-}
-
-.files-header {
-    border-left: none;
-    margin-left: 40%;
 }
 </style>

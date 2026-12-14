@@ -236,37 +236,26 @@ export default {
 .uav-widget--radio {
     min-width: 294px;
     min-height: 150px;
-    background: rgb(1 160 139);
-    border: 3px groove rgb(1 133 111 / 54.1%);
-    border-radius: 20px;
-    box-shadow: inset 0 0 8px 6px rgb(0 87 72 / 41.1%);
+    border-radius: 22px;
     font-size: 10px;
-    text-transform: uppercase;
     overflow: visible; /* was hidden — clipping killed the corner handles */
     box-sizing: border-box;
 }
 
 /* Content keeps the pill shape even though the widget's overflow is now visible */
 .uav-widget--radio .uav-widget__content {
-    border-radius: 20px;
+    border-radius: 22px;
     overflow: hidden;
 }
 
-/* Move — flush top-left corner, border-radius mirrors the 20px widget corner */
+/* Move — flush top-left corner, border-radius mirrors the widget corner */
 .uav-widget--radio .uav-widget__move {
     top: 0;
     left: 0;
     width: 26px;
     height: 24px;
-    border-radius: 20px 0;
-    background: rgb(0 36 27 / 25%);
-    color: rgb(255 255 255 / 92%);
-    font-size: 14px;
-}
-
-.uav-widget--radio .uav-widget__move:hover {
-    background: rgb(0 36 27 / 55%);
-    color: #fff;
+    border-radius: 22px 0;
+    font-size: 12px;
 }
 
 /* Close — flush top-right corner, mirrored border-radius */
@@ -275,55 +264,45 @@ export default {
     right: 0;
     width: 26px;
     height: 24px;
-    border-radius: 0 20px;
-    background: rgb(0 36 27 / 25%);
-    color: rgb(255 255 255 / 92%);
+    border-radius: 0 22px;
     font-size: 12px;
 }
 
-.uav-widget--radio .uav-widget__close:hover {
-    background: rgb(0 36 27 / 55%);
-    color: #fff;
-}
-
+/* a stick's square of travel: a dark well with cross hairs */
 div.circle {
-    border: double 4px rgb(2 145 121 / 98%);
-    background: rgb(116 116 116);
-    background:
-        radial-gradient(
-            circle,
-            rgb(24 24 24 / 76%) 0%,
-            rgb(0 0 0 / 88.9%) 100%
-        ),
-        linear-gradient(
-            90deg,
-            transparent 49.55%,
-            darkgreen 49.75%,
-            darkgreen 50.25%,
-            transparent 50.25%
-        ),
-        linear-gradient(
-            transparent 49.55%,
-            darkgreen 49.75%,
-            darkgreen 50.25%,
-            transparent 50.25%
-        );
-    margin: 1px;
-    border-radius: 50%;
+    float: left;
     width: 48%;
     height: 98%;
-    float: left;
-    box-shadow: 0 0 14px -1px rgb(1 82 65 / 61%);
+    margin: 1px;
+    border: 1.5px solid var(--line-2);
+    border-radius: 50%;
+    background:
+        linear-gradient(
+            90deg,
+            transparent 49.6%,
+            rgb(94 231 255 / 22%) 49.6%,
+            rgb(94 231 255 / 22%) 50.4%,
+            transparent 50.4%
+        ),
+        linear-gradient(
+            transparent 49.6%,
+            rgb(94 231 255 / 22%) 49.6%,
+            rgb(94 231 255 / 22%) 50.4%,
+            transparent 50.4%
+        ),
+        radial-gradient(circle, #14161f 0%, #07080c 100%);
+    box-shadow: inset 0 0 18px rgb(0 0 0 / 60%);
 }
 
 div.stick {
-    border-radius: 50%;
+    display: inline-block;
     width: 12px;
     height: 12px;
-    background-color: rgb(221 221 221);
-    border: 1px solid rgb(139 139 139);
     margin-left: 48%;
-    display: inline-block;
-    box-shadow: inset 0 0 4px 2px rgb(102 102 102 / 87.7%);
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow:
+        0 0 0 3px rgb(94 231 255 / 22%),
+        0 0 12px rgb(94 231 255 / 80%);
 }
 </style>

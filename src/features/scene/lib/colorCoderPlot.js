@@ -39,11 +39,11 @@ export default class ColorCoderPlot {
         const legend = [
             {
                 name: "high",
-                color: "rgb(0, 0, 255)",
+                color: "rgb(0, 255, 0)",
             },
             {
                 name: "low",
-                color: "rgb(255, 255, 0)",
+                color: "rgb(255, 0, 0)",
             },
         ];
         return legend;
@@ -78,12 +78,13 @@ export default class ColorCoderPlot {
         if (value === null) {
             return new Color(0, 0, 0);
         }
-        // 0 at the minimum to 1 at the maximum: low is yellow, high is blue, as in the legend
+        // 0 at the minimum to 1 at the maximum: low is red, high is green, as in the legend,
+        // through yellow (a straight red-green mix is a dull brown halfway)
         const span = this.stats.max - this.stats.min;
         const color =
             span > 0
                 ? Math.min(Math.max((value - this.stats.min) / span, 0), 1)
                 : 0;
-        return new Color(1 - color, 1 - color, color);
+        return new Color(Math.min(1, 2 - 2 * color), Math.min(1, 2 * color), 0);
     }
 }

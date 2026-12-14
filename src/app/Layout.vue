@@ -1,16 +1,21 @@
 <template>
-    <div id="vuewrapper" style="height: 100%">
-        <template
+    <div id="vuewrapper" class="shell">
+        <!-- the title bar strip of the installed app (window controls overlay): drags the window -->
+        <div class="titlebar-drag"></div>
+        <div
             v-if="(state.mapLoading && !state.mapError) || state.plotLoading"
+            id="waiting"
+            class="loading"
         >
-            <div id="waiting">
-                <atom-spinner
-                    :animation-duration="1000"
-                    :color="'#64e9ff'"
-                    :size="300"
-                />
+            <div class="loading-box glass glass-strong">
+                <div class="spinner"></div>
+                <div class="loading-msg">
+                    {{
+                        state.plotLoading ? "Plotting…" : "Loading the 3D view…"
+                    }}
+                </div>
             </div>
-        </template>
+        </div>
         <TxInputsViewer
             v-if="state.mapAvailable && state.showMap && state.showRadio"
             @close="state.showRadio = false"
@@ -40,69 +45,54 @@
             v-if="state.showEkfHelper"
             @close="state.showEkfHelper = false"
         ></EkfHelperTool>
-        <div class="container-fluid" style="height: 100%; overflow: hidden">
-            <sidebar />
+        <sidebar />
 
-            <main
-                class="col-md-9 ms-sm-auto col-lg-10 flex-column d-sm-flex"
-                role="main"
-            >
-                <div
-                    v-if="state.plotOn"
-                    class="row"
-                    :class="[state.showMap ? 'h-50' : 'h-100']"
-                >
-                    <div class="col-12">
-                        <Plotly />
-                    </div>
+        <main class="stage" role="main">
+            <!-- no log yet: the stage stays empty, and a file dropped anywhere opens -->
+            <LogDrop v-if="!state.file" />
+            <section v-if="state.plotOn" class="pane plot-pane">
+                <Plotly />
+            </section>
+            <section v-if="state.showMap" class="pane map-pane">
+                <CesiumViewer
+                    v-if="state.mapAvailable && mapOk && !state.mapError"
+                    ref="cesiumViewer"
+                />
+                <div v-if="state.mapError" class="map-error-container">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <h3>Map Initialization Failed</h3>
+                    <p>{{ state.mapError }}</p>
+                    <button
+                        type="button"
+                        class="ui-btn"
+                        @click="
+                            state.mapError = null;
+                            state.showMap = false;
+                        "
+                    >
+                        Dismiss
+                    </button>
                 </div>
                 <div
-                    v-if="state.showMap"
-                    class="row"
-                    :class="[state.plotOn ? 'h-50' : 'h-100']"
+                    v-else-if="!(state.mapAvailable && mapOk)"
+                    class="map-error-container"
                 >
-                    <div class="col-12 noPadding">
-                        <CesiumViewer
-                            v-if="
-                                state.mapAvailable && mapOk && !state.mapError
-                            "
-                            ref="cesiumViewer"
-                        />
-                        <div v-if="state.mapError" class="map-error-container">
-                            <i class="fa-solid fa-triangle-exclamation"></i>
-                            <h3>Map Initialization Failed</h3>
-                            <p>{{ state.mapError }}</p>
-                            <button
-                                class="btn btn-outline-info btn-sm"
-                                @click="
-                                    state.mapError = null;
-                                    state.showMap = false;
-                                "
-                            >
-                                Dismiss
-                            </button>
-                        </div>
-                        <div
-                            v-else-if="!(state.mapAvailable && mapOk)"
-                            class="map-error-container"
-                        >
-                            <i class="fa-solid fa-map-location-dot"></i>
-                            <h3>No Map Data</h3>
-                            <p>
-                                This log file does not contain enough GPS or
-                                trajectory data to display on the map.
-                            </p>
-                            <button
-                                class="btn btn-outline-info btn-sm"
-                                @click="state.showMap = false"
-                            >
-                                Close Map
-                            </button>
-                        </div>
-                    </div>
+                    <i class="fa-solid fa-map-location-dot"></i>
+                    <h3>No Map Data</h3>
+                    <p>
+                        This log file does not contain enough GPS or trajectory
+                        data to display on the map.
+                    </p>
+                    <button
+                        type="button"
+                        class="ui-btn"
+                        @click="state.showMap = false"
+                    >
+                        Close Map
+                    </button>
                 </div>
-            </main>
-        </div>
+            </section>
+        </main>
     </div>
 </template>
 
@@ -111,13 +101,13 @@ import isOnline from "is-online";
 import Plotly from "@/features/plot/components/Plotly.vue";
 import CesiumViewer from "@/features/scene/components/CesiumViewer.vue";
 import Sidebar from "@/features/sidebar/components/Sidebar.vue";
+import LogDrop from "@/features/loader/components/LogDrop.vue";
 import TxInputsViewer from "@/features/widgets/instances/TxInputsViewer.vue";
 import ParamViewer from "@/features/widgets/instances/ParamViewer.vue";
 import MessageViewer from "@/features/widgets/instances/MessageViewer.vue";
 import DeviceIDViewer from "@/features/widgets/instances/DeviceIDViewer.vue";
 import AttitudeViewer from "@/features/widgets/instances/AttitudeWidget.vue";
 import { keepRaw, store } from "@/shared/stores/index.js";
-import { AtomSpinner } from "epic-spinners";
 import { Color } from "cesium";
 import colormap from "colormap";
 import { DataflashDataExtractor } from "@/features/loader/extractors/dataflashDataExtractor";
@@ -136,7 +126,7 @@ export default {
         Sidebar,
         Plotly,
         CesiumViewer,
-        AtomSpinner,
+        LogDrop,
         TxInputsViewer,
         ParamViewer,
         MessageViewer,
@@ -401,54 +391,85 @@ export default {
 };
 </script>
 
-<!-- Add "scoped" attribute to limit CSS to this component only -->
 <style scoped>
-body {
-    margin: 0;
-    padding: 0;
-}
+/* The stage: the sidebar and the views float over the dark background as glass panels, with
+   --gap around and between them (theme.css). The installed app's title bar strip
+   (titlebar-area-height, 0 in a browser tab) stays free above them. */
+.shell {
+    --top: calc(env(titlebar-area-height, 0px) + var(--gap));
 
-.container-fluid {
-    padding-left: 0;
-    padding-right: 0;
-}
-
-/* <main> is a column outside a .row, which Bootstrap 5 does not pad; without the gutter the
-   rows inside it would start 12px early, under the sidebar */
-.row {
-    --bs-gutter-x: 0;
-}
-
-div .col-12 {
-    padding-left: 0;
-    padding-right: 0;
-}
-
-i {
-    margin: 10px;
-}
-
-i .dropdown {
-    float: right;
-}
-
-.noPadding {
-    padding-left: 4px;
-    padding-right: 6px;
-    max-height: 100%;
-}
-
-div #waiting {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
     height: 100%;
+}
+
+.titlebar-drag {
+    position: fixed;
+    top: 0;
+    left: env(titlebar-area-x, 0);
+    width: env(titlebar-area-width, 0);
+    height: env(titlebar-area-height, 0);
+    -webkit-app-region: drag;
+    app-region: drag;
+}
+
+.stage {
+    position: fixed;
+    inset: var(--top) var(--gap) var(--gap) calc(var(--side-w) + 2 * var(--gap));
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    min-width: 0;
+}
+
+.pane {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 40px -10px rgb(0 0 0 / 60%);
+}
+
+.plot-pane {
+    padding: 6px 4px 2px;
+    background: var(--glass);
+}
+
+.map-pane {
+    background: #000;
+}
+
+/* phones and narrow windows: the sidebar is a bar across the top (Sidebar.vue) */
+@media only screen and (max-width: 991px) {
+    .stage {
+        /* under the closed menu bar: its 54px brand row and border */
+        top: calc(var(--top) + 56px + var(--gap));
+        left: var(--gap);
+    }
+}
+
+.loading {
+    position: fixed;
+    inset: 0;
     z-index: 1000;
-    display: block;
-    background-color: black;
-    opacity: 0.75;
-    text-align: center;
+    display: grid;
+    place-items: center;
+    background: rgb(10 11 16 / 45%);
+    backdrop-filter: blur(3px);
+}
+
+.loading-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    min-width: 260px;
+    padding: 28px 36px;
+}
+
+.loading-msg {
+    color: var(--muted);
+    font-size: 13px;
 }
 
 .map-error-container {
@@ -457,47 +478,29 @@ div #waiting {
     align-items: center;
     justify-content: center;
     height: 100%;
-    background-color: #1a1e24;
-    color: #e0e6ed;
-    text-align: center;
     padding: 2rem;
-    border: 1px solid #3d4450;
-    border-radius: 8px;
-    margin: 10px;
+    background: var(--glass);
+    color: var(--text);
+    text-align: center;
 }
 
 .map-error-container i {
-    font-size: 3rem;
-    color: #fc0;
     margin-bottom: 1rem;
+    font-size: 2.5rem;
+    background: var(--grad);
+    background-clip: text;
+    color: transparent;
 }
 
 .map-error-container h3 {
     margin-bottom: 0.5rem;
-    color: #64e9ff;
+    font-size: 18px;
+    font-weight: 650;
 }
 
 .map-error-container p {
-    max-width: 500px;
+    max-width: 460px;
     margin-bottom: 1.5rem;
-    color: #acb6c2;
-}
-
-/* ATOM SPINNER */
-
-div .atom-spinner {
-    margin: auto;
-    margin-top: 15%;
-}
-</style>
-<style>
-/* links are white unless a rule says otherwise: Bootstrap reads its link colors from these */
-#app {
-    --bs-link-color-rgb: 255, 255, 255;
-    --bs-link-hover-color-rgb: 255, 255, 255;
-}
-
-#app a {
-    text-decoration: none;
+    color: var(--muted);
 }
 </style>

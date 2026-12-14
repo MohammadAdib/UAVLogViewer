@@ -14,7 +14,7 @@ import {
 import { faWindowRestore } from "@fortawesome/free-solid-svg-icons";
 import { toRaw } from "vue";
 
-import { darken } from "@/shared/lib/cssColor.js";
+import { lighten } from "@/shared/lib/cssColor.js";
 import { downloadData } from "@/shared/lib/download.js";
 import { plotCsv } from "@/features/plot/lib/plotCsv.js";
 import { logStartTime } from "@/shared/lib/flightTime.js";
@@ -64,6 +64,9 @@ const updatemenus = [
         pad: { r: 10, t: 10 },
         showactive: true,
         type: "buttons",
+        bgcolor: "rgba(255, 255, 255, 0.04)",
+        bordercolor: "rgba(255, 255, 255, 0.14)",
+        font: { color: "#e8ebf2", size: 11 },
         x: 0.1,
         xanchor: "left",
         y: 1.2,
@@ -71,16 +74,54 @@ const updatemenus = [
     },
 ];
 
+// The plots in the app's dark theme (theme.css): the pane's glass shows through the paper
+const DARK = {
+    text: "#e8ebf2",
+    muted: "#8d94a6",
+    grid: "rgba(255, 255, 255, 0.06)",
+    zero: "rgba(255, 255, 255, 0.18)",
+    line: "rgba(255, 255, 255, 0.14)",
+    font: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+};
+// the y axes' shared look; each axis' colour is its series' (set when it is plotted)
+const yAxisStyle = {
+    gridcolor: DARK.grid,
+    zerolinecolor: DARK.zero,
+    linecolor: DARK.line,
+};
+// the time axis' look, merged into the axis plot() builds
+const xAxisStyle = {
+    gridcolor: DARK.grid,
+    zerolinecolor: DARK.zero,
+    linecolor: DARK.line,
+    tickfont: { color: DARK.muted },
+    title: { font: { color: DARK.muted } },
+};
+
 const plotOptions = {
     legend: {
         x: 0.1,
         y: 1,
         traceorder: "normal",
         borderwidth: 1,
+        bgcolor: "rgba(14, 16, 22, 0.85)",
+        bordercolor: DARK.line,
+        font: { color: DARK.text },
     },
     showlegend: true,
-    plot_bgcolor: "#f8f8f8",
-    paper_bgcolor: "white",
+    font: { family: DARK.font, color: DARK.text },
+    plot_bgcolor: "rgba(255, 255, 255, 0.015)",
+    paper_bgcolor: "rgba(0, 0, 0, 0)",
+    hoverlabel: {
+        bgcolor: "#14161f",
+        bordercolor: DARK.line,
+        font: { color: DARK.text, family: DARK.font },
+    },
+    modebar: {
+        bgcolor: "rgba(0, 0, 0, 0)",
+        color: DARK.muted,
+        activecolor: "#5ee7ff",
+    },
     // autosize: true,
     margin: { t: 20, l: 0, b: 30, r: 10 },
     xaxis: {
@@ -88,9 +129,10 @@ const plotOptions = {
         rangeslider: {},
     },
     yaxis: {
-        title: { font: { color: "#1f77b4" } },
+        ...yAxisStyle,
+        title: { font: { color: "#5ee7ff" } },
         tickfont: {
-            color: "#1f77b4",
+            color: "#5ee7ff",
             size: 12,
         },
         anchor: "free",
@@ -102,8 +144,9 @@ const plotOptions = {
     },
     // tickmode auto: Plotly 4 would sync an overlaying axis' ticks to the first axis
     yaxis2: {
-        title: { font: { color: "#ff7f0e" } },
-        tickfont: { color: "#ff7f0e", size: 12 },
+        ...yAxisStyle,
+        title: { font: { color: "#fb923c" } },
+        tickfont: { color: "#fb923c", size: 12 },
         anchor: "free",
         overlaying: "y",
         side: "left",
@@ -114,8 +157,9 @@ const plotOptions = {
         tickangle: 45,
     },
     yaxis3: {
-        title: { font: { color: "#2ca02c" } },
-        tickfont: { color: "#2ca02c" },
+        ...yAxisStyle,
+        title: { font: { color: "#4ade80" } },
+        tickfont: { color: "#4ade80" },
         anchor: "free",
         overlaying: "y",
         side: "left",
@@ -126,8 +170,9 @@ const plotOptions = {
         tickangle: 45,
     },
     yaxis4: {
-        title: { font: { color: "#d62728" } },
-        tickfont: { color: "#d62728" },
+        ...yAxisStyle,
+        title: { font: { color: "#f472b6" } },
+        tickfont: { color: "#f472b6" },
         anchor: "free",
         overlaying: "y",
         side: "left",
@@ -138,8 +183,9 @@ const plotOptions = {
         tickangle: 45,
     },
     yaxis5: {
-        title: { font: { color: "#9467BD" } },
-        tickfont: { color: "#9467BD" },
+        ...yAxisStyle,
+        title: { font: { color: "#a78bfa" } },
+        tickfont: { color: "#a78bfa" },
         anchor: "free",
         overlaying: "y",
         side: "left",
@@ -150,8 +196,9 @@ const plotOptions = {
         tickangle: 45,
     },
     yaxis6: {
-        title: { font: { color: "#8C564B" } },
-        tickfont: { color: "#8C564B" },
+        ...yAxisStyle,
+        title: { font: { color: "#facc15" } },
+        tickfont: { color: "#facc15" },
         anchor: "free",
         overlaying: "y",
         side: "left",
@@ -859,8 +906,13 @@ export default {
             const plotData = datasets;
 
             plotOptions.xaxis = {
+                ...xAxisStyle,
                 ...this.axis.layout(this.axis.fromAxis(dataEnd(plotData))),
-                rangeslider: {},
+                rangeslider: {
+                    bgcolor: "rgba(255, 255, 255, 0.03)",
+                    bordercolor: DARK.line,
+                    borderwidth: 1,
+                },
                 domain: this.calculateXAxisDomain(),
             };
             const config = {
@@ -970,8 +1022,8 @@ export default {
                 this.setOfModes.indexOf(this.getMode(time))
             ];
         },
-        darker(color) {
-            return darken(color, 0.2);
+        lighter(color) {
+            return lighten(color, 0.25);
         },
         redrawModes() {
             if (this.gd?.data?.length) {
@@ -996,7 +1048,7 @@ export default {
                     x1: this.axis.toAxis(modeChanges[i + 1][0]),
                     y1: 1,
                     fillcolor: this.getModeColor(modeChanges[i][0] + 1),
-                    opacity: 0.15,
+                    opacity: 0.09,
                     line: {
                         width: 0,
                     },
@@ -1020,7 +1072,7 @@ export default {
                     text: event[1].toLowerCase(),
                     showarrow: true,
                     arrowwidth: 1,
-                    arrowcolor: "#999999",
+                    arrowcolor: "#5c6375",
                     ay: i,
                     ax: 0,
                 });
@@ -1043,7 +1095,7 @@ export default {
                     text: "<b>" + modeChanges[i][1] + "</b>",
                     showarrow: false,
                     font: {
-                        color: this.darker(
+                        color: this.lighter(
                             this.getModeColor(modeChanges[i][0] + 1),
                         ),
                     },
@@ -1107,7 +1159,7 @@ export default {
                     text: change[1] + "->" + change[2].toFixed(4),
                     showarrow: true,
                     arrowwidth: 1,
-                    arrowcolor: "#999999",
+                    arrowcolor: "#5c6375",
                     ay: i,
                     ax: 0,
                 });

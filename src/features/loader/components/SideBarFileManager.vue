@@ -1,21 +1,5 @@
 <template>
-    <div>
-        <li v-if="file == null && !sampleLoaded">
-            <a class="section" @click="onLoadSample('sample')"
-                ><i class="fa-solid fa-play"></i> Open Sample
-            </a>
-        </li>
-        <li v-if="url">
-            <a class="section" @click="share"
-                ><i class="fa-solid fa-share-nodes"></i>
-                {{ shared ? "Copied to clipboard!" : "Share link" }}</a
-            >
-        </li>
-        <li v-if="url">
-            <a :href="'/uploaded/' + url" class="section" target="_blank"
-                ><i class="fa-solid fa-download"></i> Download</a
-            >
-        </li>
+    <div class="file-manager">
         <div
             v-if="file == null && uploadpercentage === -1 && !sampleLoaded"
             id="drop_zone"
@@ -23,7 +7,9 @@
             @dragover.prevent
             @drop="onDrop"
         >
-            <p>Drop *.tlog or *.bin file here or click to browse</p>
+            <i class="fa-solid fa-file-arrow-up"></i>
+            <p><b>Drop a log here</b> or click to browse</p>
+            <p class="formats">.bin · .tlog · DJI .txt</p>
             <!-- the drop zone opens the file picker; screen readers get the input with its label -->
             <label for="choosefile" class="visually-hidden"
                 >Choose a log file</label
@@ -35,6 +21,25 @@
                 @change="onChange"
             />
         </div>
+        <button
+            v-if="file == null && !sampleLoaded"
+            type="button"
+            class="ui-btn block"
+            @click="onLoadSample('sample')"
+        >
+            <i class="fa-solid fa-play"></i> Open the sample log
+        </button>
+        <button v-if="url" type="button" class="ui-btn block" @click="share">
+            <i class="fa-solid fa-share-nodes"></i>
+            {{ shared ? "Copied to clipboard!" : "Share link" }}
+        </button>
+        <a
+            v-if="url"
+            :href="'/uploaded/' + url"
+            class="ui-btn block"
+            target="_blank"
+            ><i class="fa-solid fa-download"></i> Download</a
+        >
         <VProgress
             v-if="uploadpercentage > -1"
             :complete="transferMessage"
@@ -119,6 +124,11 @@ export default {
     },
     created() {
         forwardWorkerRequests(this.$eventHub);
+        // a file dropped anywhere on the page (LogDrop.vue) or opened with the installed app
+        this.$eventHub.$on("open-log-file", this.process);
+    },
+    beforeUnmount() {
+        this.$eventHub.$off("open-log-file", this.process);
     },
     mounted() {
         worker.onmessage = (event) => {
@@ -320,25 +330,62 @@ export default {
 };
 </script>
 <style scoped>
-/* NAVBAR */
+.file-manager {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 4px 0;
+}
 
 #drop_zone {
-    padding-top: 25px;
-    padding-left: 10px;
-    border: 2px dashed #434b52da;
-    width: auto;
-    height: 100px;
-    margin: 20px;
-    border-radius: 5px;
-    cursor: default;
-    background-color: rgb(0 0 0 / 0%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 22px 14px 18px;
+    border: 1.5px dashed var(--line-2);
+    border-radius: var(--radius);
+    background: rgb(255 255 255 / 2%);
+    color: var(--muted);
+    text-align: center;
+    cursor: pointer;
+    transition:
+        border-color 0.15s,
+        background 0.15s;
 }
 
 #drop_zone:hover {
-    background-color: #171e2450;
+    border-color: rgb(94 231 255 / 45%);
+    background: rgb(94 231 255 / 5%);
 }
 
-.uploadCheckbox {
-    margin-left: 20px;
+#drop_zone i {
+    margin: 0 0 4px;
+    font-size: 26px;
+    background: var(--grad);
+    background-clip: text;
+    color: transparent;
+}
+
+#drop_zone p {
+    margin: 0;
+}
+
+#drop_zone b {
+    color: var(--text);
+    font-weight: 650;
+}
+
+#drop_zone .formats {
+    color: var(--dim);
+    font: 11px var(--mono);
+}
+
+.file-manager .ui-btn {
+    font-weight: 600;
+}
+
+.file-manager .ui-btn i {
+    color: var(--accent);
 }
 </style>

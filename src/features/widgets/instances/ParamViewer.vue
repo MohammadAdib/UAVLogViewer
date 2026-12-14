@@ -211,16 +211,7 @@ export default {
 }
 
 input#filterbox {
-    padding: 4px 8px;
-    background-color: rgb(255 255 255 / 83.6%);
-    border: 1px solid rgb(133 133 133);
-    border-radius: 3px;
     box-sizing: border-box;
-}
-
-input#filterbox:focus {
-    outline: none;
-    border: 1px solid #162442;
 }
 
 .param-check {
@@ -238,23 +229,24 @@ input#filterbox:focus {
     flex: 0 0 16px;
     width: 16px;
     height: 16px;
-    border: 2px solid #263547;
-    border-radius: 3px;
-    background-color: #fff;
+    border: 1.5px solid var(--line-2);
+    border-radius: 4px;
+    background-color: var(--well);
     cursor: pointer;
     box-sizing: border-box;
     display: block;
 }
 
 .param-check__box:checked {
-    background-color: #263547;
+    border-color: transparent;
+    background-color: var(--accent-2);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6 L5 8 L9 4' stroke='white' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     background-size: 100% 100%;
     background-repeat: no-repeat;
 }
 
 .param-check__box:focus-visible {
-    outline: 2px solid #162442;
+    outline: 2px solid rgb(94 231 255 / 60%);
     outline-offset: 1px;
 }
 

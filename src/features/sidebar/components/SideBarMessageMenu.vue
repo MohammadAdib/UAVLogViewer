@@ -18,7 +18,8 @@
             </li>
         </ul>
 
-        <Collapse name="messages">
+        <!-- open from the start -->
+        <Collapse name="messages" visible>
             <ul>
                 <li class="input-li">
                     <label for="filterbox" class="visually-hidden"
@@ -124,6 +125,7 @@ import mavgraphs from "@/assets/xml/mavgraphs.xml?raw";
 import mavgraphs2 from "@/assets/xml/mavgraphs2.xml?raw";
 import ekfGraphs from "@/assets/xml/ekfGraphs.xml?raw";
 import ekf3Graphs from "@/assets/xml/ekf3Graphs.xml?raw";
+import extraGraphs from "@/assets/xml/extraGraphs.xml?raw";
 import planeDocs from "@/assets/logmetadata/plane.xml?raw";
 import copterDocs from "@/assets/logmetadata/copter.xml?raw";
 import trackerDocs from "@/assets/logmetadata/tracker.xml?raw";
@@ -133,13 +135,14 @@ import subDocs from "@/assets/logmetadata/sub.xml?raw";
 // attributes (graph and field names) come back as "@_name"
 const xmlParser = new XMLParser({ ignoreAttributes: false });
 
-// "MSG.field:2" goes on the second axis
+// "MSG.field:2" goes on the second axis, ":3" on the third
 function presetFields(expression) {
-    return expression
-        .split(" ")
-        .map((exp) =>
-            exp.includes(":") ? [exp.replace(":2", ""), 1] : [exp, 0],
-        );
+    return expression.split(" ").map((exp) => {
+        const axis = /:(\d)$/.exec(exp);
+        return axis
+            ? [exp.slice(0, axis.index), Number(axis[1]) - 1]
+            : [exp, 0];
+    });
 }
 
 // presets keyed "Folder/Sub/Name" as nested objects, for the tree menu
@@ -263,10 +266,17 @@ export default {
         },
         loadXmlPresets() {
             const graphs = {};
-            const files = [mavgraphs, mavgraphs2, ekfGraphs, ekf3Graphs];
+            const files = [
+                mavgraphs,
+                mavgraphs2,
+                ekfGraphs,
+                ekf3Graphs,
+                extraGraphs,
+            ];
             for (const contents of files) {
                 const result = xmlParser.parse(contents);
-                for (const graph of result.graphs.graph) {
+                // a file with one graph parses to that graph, not a list
+                for (const graph of [result.graphs.graph].flat()) {
                     const name = graph["@_name"];
                     const expressions = Array.isArray(graph.expression)
                         ? graph.expression
@@ -421,36 +431,43 @@ export default {
 };
 </script>
 <style scoped>
-/* Filter input -- sidebar tier */
+/* Filter input */
 #filterbox {
-    margin: 12px;
     box-sizing: border-box;
-    height: 2rem;
-    padding: 0 0.75rem;
-    border: 1px solid rgb(133 133 133);
-    border-radius: 4px;
-    background: #fff;
-    color: #141924;
-    caret-color: #141924;
+    width: calc(100% - 8px);
+    height: 32px;
+    margin: 6px 4px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--well);
+    color: var(--text);
+    caret-color: var(--accent);
     font: inherit;
-    font-size: 0.8125rem;
-    width: calc(100% - 20px);
-}
-
-#filterbox:focus-visible {
-    border-color: #d47f00;
-    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
     outline: none;
+    transition: border-color 0.15s;
 }
 
-.input-li:hover {
-    background-color: rgb(30 37 54 / 20.5%);
-    border-left: 3px solid rgb(24 30 44 / 21.2%);
+#filterbox:hover {
+    border-color: var(--line-2);
+}
+
+#filterbox:focus {
+    border-color: rgb(94 231 255 / 40%);
+}
+
+li.input-li:hover {
+    background: none;
 }
 
 ::placeholder {
-    color: #a0a8b8;
+    color: var(--dim);
     opacity: 1;
+}
+
+/* the trash of a plotted field */
+.remove-icon {
+    color: #ff8fb8;
 }
 
 /* Baseline margin for standalone carets (Plot Individual Field); overridden in flex/grid rows */
@@ -461,8 +478,8 @@ i {
 /* Type row: label, [...], description, caret */
 li.type {
     line-height: 30px;
-    padding-left: 10px;
-    font-size: 85%;
+    padding-left: 6px;
+    font-size: 12.5px;
     container-type: inline-size;
 }
 
@@ -492,9 +509,9 @@ li.field {
     grid-template-columns: auto 1fr 1.5rem;
     align-items: center;
     gap: 0.5rem;
-    line-height: 29px;
-    padding-left: 40px;
-    font-size: 90%;
+    line-height: 28px;
+    padding-left: 28px;
+    font-size: 12.5px;
     container-type: inline-size;
 }
 
@@ -510,8 +527,9 @@ li.field > a:last-child {
 
 /* Description text (shared) */
 span.description {
-    opacity: 0.7;
-    font-size: 90%;
+    color: var(--muted);
+    font-weight: 400;
+    font-size: 11.5px;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;

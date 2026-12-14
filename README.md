@@ -8,6 +8,7 @@ logs. Live demo: [plot.ardupilot.org](http://plot.ardupilot.org).
 ## Contents
 
 - [Quick start](#quick-start)
+- [Install as an app](#install-as-an-app)
 - [Local development](#local-development)
 - [Container development](#container-development)
 - [Production builds](#production-builds)
@@ -24,6 +25,12 @@ docker run -p 8080:8080 -d ghcr.io/ardupilot/uavlogviewer:latest
 ```
 
 Then open <http://localhost:8080>.
+
+## Install as an app
+
+UAV Log Viewer is a PWA: open it in Chrome or Edge and use **Install** in the address bar. The
+installed app works offline and opens `.bin` and `.tlog` files from your file manager
+(**Open with…**). Each log opens in its own window.
 
 ## Local development
 

@@ -1,11 +1,14 @@
 <template>
     <div id="wrapper">
         <div id="toolbar">
+            <!-- what the track is coloured by: a choice once there is more than the modes -->
             <div class="infoPanel">
                 <select
+                    v-if="Object.keys(useableColorCoders).length > 1"
                     v-model="selectedColorCoder"
-                    class="color-coding-select"
-                    aria-label="Color coding"
+                    class="ui-select color-coding-select"
+                    aria-label="Colour the track by"
+                    :title="coderLabel(selectedColorCoder)"
                     @change="updateColor"
                 >
                     <option
@@ -13,9 +16,10 @@
                         :key="key"
                         :value="key"
                     >
-                        {{ key }}
+                        {{ coderLabel(key) }}
                     </option>
                 </select>
+                <h3 v-else class="ui-heading legend-title">Flight mode</h3>
                 <table>
                     <thead class="visually-hidden">
                         <tr>
@@ -33,7 +37,13 @@
             </div>
         </div>
         <!-- opened by the gear on Cesium's toolbar; under the toolbar, on the right -->
-        <CesiumSettingsPanel v-show="settingsOpen" class="settings-panel" />
+        <CesiumSettingsPanel
+            class="settings-panel"
+            :class="{ open: settingsOpen }"
+            :aria-hidden="!settingsOpen"
+            @close="settingsOpen = false"
+            @bathymetry="plotBathymetryLayer"
+        />
         <div id="cesiumContainer"></div>
         <div v-show="scaleBarLabel" id="distanceLegend">
             <div class="distanceLegendLabel">{{ scaleBarLabel }}</div>
@@ -93,6 +103,9 @@ import {
     ShaderSource,
     ImageMaterialProperty,
     CallbackProperty,
+    BingMapsImageryProvider,
+    DiscardEmptyTileImagePolicy,
+    WebMercatorTilingScheme,
 } from "cesium";
 
 import { DateTime } from "luxon";
@@ -117,6 +130,7 @@ import ColorCoderMode from "@/features/scene/lib/colorCoderMode.js";
 import ColorCoderRange from "@/features/scene/lib/colorCoderRange.js";
 import ColorCoderPlot from "@/features/scene/lib/colorCoderPlot.js";
 import { VehicleVisibility } from "@/features/scene/lib/vehicleVisibility.js";
+import { restoreVehicleModel } from "@/features/scene/lib/vehicleModel.js";
 import { logStartTime, zoneOfFlight } from "@/shared/lib/flightTime.js";
 
 import {
@@ -127,8 +141,8 @@ import {
     isPointInPolygon,
 } from "@/features/scene/lib/boundingPolygon.js";
 
-// Self-hosted terrain + non-ion imagery: no Cesium ion token required.
-// Default imagery is keyless Esri World Imagery (reliable, no key / domain / rate limits).
+// Self-hosted terrain + non-ion imagery: no Cesium ion token required. The default imagery is
+// Google's satellite tiles (googleProvider); Esri World Imagery is keyless too.
 const ESRI_WORLD_IMAGERY_URL =
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const ESRI_CREDIT = "Imagery © Esri, Maxar, Earthstar Geographics";
@@ -142,6 +156,67 @@ const TERRAIN_URL = "/quantized/";
 const MIN_TERRAIN_LEVEL = 10;
 const MAPTILER_SATELLITE_URL =
     "https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key=o3JREHNnXex8WSPPm2BU";
+
+// Where the camera follows the vehicle from: 5 m east of it and 3 m up, looking at it. The model
+// entity's viewFrom (Cesium's offset when tracking it), and the same place as a heading, pitch and
+// range for the flight there (followVehicle).
+const FOLLOW_VIEW_FROM = new Cartesian3(5, 0, 3);
+const FOLLOW_OFFSET = new HeadingPitchRange(
+    -Math.PI / 2,
+    -Math.atan2(FOLLOW_VIEW_FROM.z, FOLLOW_VIEW_FROM.x),
+    Cartesian3.magnitude(FOLLOW_VIEW_FROM),
+);
+
+// Google's and Bing's keyless tile servers, the ones Mission Planner and QGroundControl use. They
+// are not the official APIs (those need keys): Google and Microsoft may change or block them.
+const TILE_SUBDOMAINS = ["0", "1", "2", "3"];
+// a thumbnail for the map picker, from the ones Cesium ships (dist/Widgets)
+const pickerIcon = (name) =>
+    buildModuleUrl(`Widgets/Images/ImageryProviders/${name}.png`);
+
+// layer: s satellite, y satellite with labels, m road map
+function googleProvider(name, layer, icon, tooltip) {
+    return new ProviderViewModel({
+        name,
+        iconUrl: pickerIcon(icon),
+        tooltip,
+        creationFunction: () =>
+            new UrlTemplateImageryProvider({
+                url: `https://mt{s}.google.com/vt/lyrs=${layer}&x={x}&y={y}&z={z}`,
+                subdomains: TILE_SUBDOMAINS,
+                // deeper tiles don't exist in most places (404: Cesium upsamples the last level)
+                maximumLevel: 20,
+                credit: "Imagery © Google",
+            }),
+    });
+}
+
+// kind: a aerial, h aerial with labels, r roads. Bing numbers its tiles by quadkey, from a 2 × 2
+// first level as Cesium's own Bing provider does. n=z: an empty answer where there is no tile,
+// which Cesium discards (Bing's "no imagery" picture otherwise).
+function bingProvider(name, kind, extension, icon, tooltip) {
+    return new ProviderViewModel({
+        name,
+        iconUrl: pickerIcon(icon),
+        tooltip,
+        creationFunction: () =>
+            new UrlTemplateImageryProvider({
+                url: `https://ecn.t{s}.tiles.virtualearth.net/tiles/${kind}{quadkey}.${extension}?g=1&n=z`,
+                subdomains: TILE_SUBDOMAINS,
+                tilingScheme: new WebMercatorTilingScheme({
+                    numberOfLevelZeroTilesX: 2,
+                    numberOfLevelZeroTilesY: 2,
+                }),
+                maximumLevel: 18,
+                customTags: {
+                    quadkey: (provider, x, y, level) =>
+                        BingMapsImageryProvider.tileXYToQuadKey(x, y, level),
+                },
+                tileDiscardPolicy: new DiscardEmptyTileImagePolicy(),
+                credit: "Imagery © Microsoft Bing",
+            }),
+    });
+}
 
 const colorCoderMode = new ColorCoderMode(store);
 const colorCoderRange = new ColorCoderRange(store);
@@ -254,8 +329,11 @@ export default {
                 Mode: colorCoderMode,
                 range: colorCoderRange,
             };
-            for (const key in this.state.plotCache) {
-                coders[key] = new ColorCoderPlot(store, key);
+            // the expressions plotted now (the plot cache also keeps removed ones)
+            for (const { name } of this.state.expressions) {
+                if (name in this.state.plotCache) {
+                    coders[name] = new ColorCoderPlot(store, name);
+                }
             }
             return coders;
         },
@@ -349,6 +427,13 @@ export default {
                 this.viewer.scene.requestRender();
             }
         },
+        // the plot the track was coloured by was removed: back to the modes
+        useableColorCoders(coders) {
+            if (!(this.selectedColorCoder in coders)) {
+                this.selectedColorCoder = "Mode";
+                this.updateColor();
+            }
+        },
         colorCoder() {
             this.updateAndPlotTrajectory();
             this.processTrajectory();
@@ -384,6 +469,15 @@ export default {
         },
         cameraType() {
             this.changeCamera();
+            this.updateRecenterButton();
+        },
+        // an STL uploaded or cleared in the settings (or restored from an earlier visit)
+        "state.customModel"() {
+            if (this.model) {
+                this.addModel();
+                this.plotComparisonTrajectories();
+                this.viewer.scene.requestRender();
+            }
         },
         showTrajectory() {
             this.updateAndPlotTrajectory();
@@ -428,7 +522,12 @@ export default {
         this.fences = []; // Geo-fence entities
         this.correctedTrajectory = []; // GPS trajectory (Cartographic array)
         this.globeOpacityInterval = null;
+        this.recenterButton = null; // the toolbar's recenter button (addToolbarButtons)
+        this.flyingToVehicle = false; // set while followVehicle flies to the vehicle
         this.tornDown = false; // set when the component is destroyed (async setup checks it)
+
+        // the vehicle model uploaded on an earlier visit
+        restoreVehicleModel();
 
         // Link time with plot updates
         this.$eventHub.$on("hoveredTime", this.showAttitude);
@@ -459,6 +558,15 @@ export default {
     methods: {
         async tryTerrainProvider(url) {
             try {
+                // Cesium takes a missing layer.json for an old tileset and asks for its tiles,
+                // which all fail: no globe at all. A server without a tileset (a static host, the
+                // app offline) gets the ellipsoid instead.
+                const layer = await fetch(
+                    new URL("layer.json", new URL(url, document.baseURI)),
+                );
+                if (!layer.ok) {
+                    throw new Error(`layer.json: HTTP ${layer.status}`);
+                }
                 return await CesiumTerrainProvider.fromUrl(url);
             } catch (e) {
                 console.warn(`quantized terrain unavailable at ${url}:`, e);
@@ -636,6 +744,11 @@ export default {
                     "(low - czm_encodedCameraPositionMCLow) * (1.0 + czm_epsilon7);",
                 );
         },
+        // the name in the colouring menu: a plotted expression is its own name
+        coderLabel(key) {
+            const names = { Mode: "Flight mode", range: "Rangefinder depth" };
+            return names[key] ?? key;
+        },
         async updateColor() {
             const newCoder = this.availableColorCoders[this.selectedColorCoder];
             await this.waitForMessages(newCoder.requiredMessages);
@@ -648,6 +761,10 @@ export default {
                 return new Viewer("cesiumContainer", {
                     homeButton: false,
                     geocoder: false,
+                    // the toolbar keeps the map provider, recenter and settings (addToolbarButtons)
+                    sceneModePicker: false,
+                    navigationHelpButton: false,
+                    fullscreenButton: false,
                     timeline: true,
                     animation: true,
                     requestRenderMode: true,
@@ -658,7 +775,7 @@ export default {
                     // No ion: custom keyless imagery list, and an empty terrain list so
                     // the base layer picker can't fall back to ion's Cesium World Terrain.
                     imageryProviderViewModels: imageryProviders,
-                    selectedImageryProviderViewModel: this.esriProvider,
+                    selectedImageryProviderViewModel: this.googleProvider,
                     terrainProviderViewModels: [],
                     orderIndependentTranslucency: false,
                     useBrowserRecommendedResolution: false,
@@ -667,6 +784,9 @@ export default {
             console.log("creating offline viewer");
             return new Viewer("cesiumContainer", {
                 homeButton: false,
+                sceneModePicker: false,
+                navigationHelpButton: false,
+                fullscreenButton: false,
                 timeline: true,
                 animation: true,
                 requestRenderMode: true,
@@ -688,25 +808,64 @@ export default {
         },
 
         createAdditionalProviders() {
-            // Base layer picker options. All keyless / non-ion. Esri satellite is the
-            // default (this.esriProvider); StatKart, MapTiler, Eniro and OpenSeaMap follow.
-            this.esriProvider = new ProviderViewModel({
-                name: "Satellite (Esri)",
-                iconUrl: maptilerIcon,
-                tooltip: "Esri World Imagery (satellite)",
-                creationFunction: function () {
-                    return new UrlTemplateImageryProvider({
-                        url: ESRI_WORLD_IMAGERY_URL,
-                        // Esri World Imagery has near-global coverage to z18; z19+ is spotty
-                        // (returns "Map data not yet available" tiles in rural areas). Cap at 18
-                        // so Cesium upsamples instead of showing those placeholders.
-                        maximumLevel: 18,
-                        credit: ESRI_CREDIT,
-                    });
-                },
-            });
+            // Base layer picker options. All keyless / non-ion. Google satellite is the default
+            // (this.googleProvider); Bing, Esri, StatKart, MapTiler, Eniro and OpenSeaMap follow.
+            this.googleProvider = googleProvider(
+                "Google Satellite",
+                "s",
+                "googleSatellite",
+                "Google satellite imagery",
+            );
             return [
-                this.esriProvider,
+                this.googleProvider,
+                googleProvider(
+                    "Google Hybrid",
+                    "y",
+                    "googleSatelliteLabels",
+                    "Google satellite imagery with roads and place names",
+                ),
+                googleProvider(
+                    "Google Maps",
+                    "m",
+                    "googleRoadmap",
+                    "Google road map",
+                ),
+                bingProvider(
+                    "Bing Aerial",
+                    "a",
+                    "jpeg",
+                    "bingAerial",
+                    "Bing aerial imagery",
+                ),
+                bingProvider(
+                    "Bing Hybrid",
+                    "h",
+                    "jpeg",
+                    "bingAerialLabels",
+                    "Bing aerial imagery with roads and place names",
+                ),
+                bingProvider(
+                    "Bing Maps",
+                    "r",
+                    "png",
+                    "bingRoads",
+                    "Bing road map",
+                ),
+                new ProviderViewModel({
+                    name: "Esri Satellite",
+                    iconUrl: pickerIcon("ArcGisMapServiceWorldImagery"),
+                    tooltip: "Esri World Imagery (satellite)",
+                    creationFunction: function () {
+                        return new UrlTemplateImageryProvider({
+                            url: ESRI_WORLD_IMAGERY_URL,
+                            // Esri World Imagery has near-global coverage to z18; z19+ is spotty
+                            // (returns "Map data not yet available" tiles in rural areas). Cap at 18
+                            // so Cesium upsamples instead of showing those placeholders.
+                            maximumLevel: 18,
+                            credit: ESRI_CREDIT,
+                        });
+                    },
+                }),
                 new ProviderViewModel({
                     name: "StatKart",
                     iconUrl: statkartIcon,
@@ -859,6 +1018,11 @@ export default {
                 }
                 this.plotFences(this.state.fences);
                 document.addEventListener("setzoom", this.onTimelineZoom);
+                // Open on the whole flight, framed at once behind the loading screen (whose tiles
+                // load next) rather than flown to. The recenter button follows the vehicle.
+                this.state.cameraType = "free";
+                this.changeCamera();
+                this.fitTrajectoryBounds(0);
 
                 try {
                     await this.waitForCesiumReady();
@@ -873,19 +1037,11 @@ export default {
                 if (this.tornDown) {
                     return;
                 }
-                // Default to a framed top-down view of the flight (not vehicle-follow, which
-                // frames a point and ends up too wide to find the flight). Follow is available
-                // via the centre-vehicle button.
-                this.state.cameraType = "free";
-                this.changeCamera();
                 setTimeout(this.updateTimelineColors, 500);
                 this.globeOpacityInterval = setInterval(
                     this.updateGlobeOpacity,
                     1000,
                 );
-                setTimeout(() => {
-                    this.fitTrajectoryBounds();
-                }, 1000);
             } catch (e) {
                 console.error("Error in Cesium setup2:", e);
                 this.state.mapLoading = false;
@@ -965,65 +1121,40 @@ export default {
                 promise.then(update).catch(() => {});
             }
         },
-        // A button on Cesium's toolbar (top right), styled like Cesium's own; icon is its HTML
-        addToolbarButton({ id, title, icon, onClick, className = "" }) {
+        // A button on Cesium's toolbar (top right); icon is its HTML
+        addToolbarButton({ id, title, icon, onClick, first = false }) {
             const toolbar = this.viewer.container.querySelector(
                 ".cesium-viewer-toolbar",
             );
-            const wrapper = document.createElement("span");
-            wrapper.classList.add("cesium-navigationHelpButton-wrapper");
             const button = document.createElement("button");
             button.type = "button";
             button.id = id;
-            button.className =
-                `cesium-button cesium-toolbar-button ${className}`.trim();
+            button.className = "cesium-button cesium-toolbar-button";
             button.title = title;
+            button.setAttribute("aria-label", title);
             button.innerHTML = icon;
             button.addEventListener("click", onClick);
-            wrapper.append(button);
-            toolbar.append(wrapper);
+            if (first) {
+                toolbar.prepend(button);
+            } else {
+                toolbar.append(button);
+            }
+            return button;
         },
+        // Recenter, then Cesium's map provider picker, then the settings. Nothing else: the
+        // scene mode, help and fullscreen buttons are off (createViewer), bathymetry is in the
+        // settings, and the 3D view stays open.
         addToolbarButtons() {
             const fontAwesome = (name) =>
-                `<i class="fa-solid fa-${name}" style="font-style: unset;"></i>`;
-            this.addToolbarButton({
-                id: "cesium-bathymetry-button",
-                title: "Toggle Bathymetry",
-                icon: fontAwesome("ship"),
-                onClick: () => {
-                    this.plotBathymetry()
-                        .catch((e) =>
-                            console.warn(
-                                "Could not plot bathymetry:",
-                                e.message,
-                            ),
-                        )
-                        .finally(() => this.viewer.scene.requestRender());
-                },
+                `<i class="fa-solid fa-${name}" aria-hidden="true"></i>`;
+            this.recenterButton = this.addToolbarButton({
+                id: "cesium-recenter-button",
+                title: "Follow the vehicle",
+                icon: fontAwesome("crosshairs"),
+                first: true,
+                onClick: this.recenter,
             });
-            this.addToolbarButton({
-                id: "cesium-center-vehicle-button",
-                title: "Center vehicle",
-                icon: fontAwesome("car"),
-                onClick: () => {
-                    this.$nextTick(() => {
-                        this.state.cameraType = "follow";
-                        this.changeCamera();
-                    });
-                },
-            });
-            this.addToolbarButton({
-                id: "cesium-fit-button",
-                title: "Re-center view",
-                icon: fontAwesome("expand"),
-                onClick: () => {
-                    this.$nextTick(() => {
-                        this.state.cameraType = "free";
-                        this.changeCamera();
-                        this.fitTrajectoryBounds();
-                    });
-                },
-            });
+            this.updateRecenterButton();
             this.addToolbarButton({
                 id: "cesium-settings-button",
                 title: "3D view settings",
@@ -1032,18 +1163,53 @@ export default {
                     this.settingsOpen = !this.settingsOpen;
                 },
             });
-            this.addToolbarButton({
-                id: "cesium-close-button",
-                title: "Close 3D view",
-                className: "cesium-close-button",
-                icon:
-                    '<svg viewbox="0 0 40 40">' +
-                    '<path class="close-x" d="M 10,10 L 30,30 M 30,10 L 10,30" />' +
-                    "</svg>",
-                onClick: () => {
-                    this.state.showMap = false;
-                },
-            });
+        },
+        // One button for both views: following the vehicle, it shows the whole mission;
+        // otherwise it flies back to the vehicle and follows it.
+        recenter() {
+            if (!this.model) {
+                return;
+            }
+            if (this.cameraType === "follow") {
+                this.state.cameraType = "free";
+                this.changeCamera();
+                this.fitTrajectoryBounds();
+            } else {
+                this.followVehicle();
+            }
+        },
+        // Fly to the follow view, then track the vehicle: setting the tracked entity alone jumps
+        // there. Another camera move (recenter again) cancels the flight, and with it the tracking.
+        followVehicle() {
+            this.state.cameraType = "follow";
+            this.flyingToVehicle = true;
+            this.viewer
+                .flyTo(this.model, { duration: 1, offset: FOLLOW_OFFSET })
+                .finally(() => {
+                    this.flyingToVehicle = false;
+                    this.changeCamera();
+                });
+        },
+        // the recenter button shows whether the camera follows the vehicle
+        updateRecenterButton() {
+            const button = this.recenterButton;
+            if (!button) {
+                return;
+            }
+            const following = this.cameraType === "follow";
+            button.classList.toggle("on", following);
+            button.title = following
+                ? "Show the whole mission"
+                : "Follow the vehicle";
+            button.setAttribute("aria-label", button.title);
+            button.setAttribute("aria-pressed", String(following));
+        },
+        plotBathymetryLayer() {
+            this.plotBathymetry()
+                .catch((e) =>
+                    console.warn("Could not plot bathymetry:", e.message),
+                )
+                .finally(() => this.viewer.scene.requestRender());
         },
         onCameraUpdate() {
             const query = { ...this.$route.query };
@@ -1097,17 +1263,20 @@ export default {
             }
             return false;
         },
+        // Track the vehicle in follow mode, nothing otherwise. Calling it again changes nothing
+        // (it used to stop following when it was called twice, so following took two clicks).
         changeCamera() {
-            if (
-                this.cameraType === "follow" &&
-                this.viewer.trackedEntity !== this.model
-            ) {
-                this.viewer.trackedEntity = this.model;
-            } else {
-                this.viewer.trackedEntity = undefined;
+            if (!this.viewer || this.flyingToVehicle) {
+                return;
+            }
+            const target =
+                this.cameraType === "follow" ? this.model : undefined;
+            if (this.viewer.trackedEntity !== target) {
+                this.viewer.trackedEntity = target;
             }
         },
-        fitTrajectoryBounds() {
+        // duration: of the camera's flight there, in seconds (0 jumps there)
+        fitTrajectoryBounds(duration = 1.5) {
             if (!this.viewer) {
                 return;
             }
@@ -1116,17 +1285,21 @@ export default {
             // actual track positions so the view accounts for terrain elevation (framing a 2D
             // rectangle puts the camera at ellipsoid height 0 and ends up below high terrain).
             if (!this.points || this.points.length === 0) {
-                this.viewer.flyTo(this.viewer.entities);
+                this.viewer.flyTo(this.viewer.entities, { duration });
                 return;
             }
+            // at the heights the track is drawn at: with the height offset (no terrain there),
+            // a boat on the water
+            const isBoat = this.state.vehicle === "boat";
             const cartesians = [];
             for (const p of this.points) {
+                const height = isBoat ? 0.1 : p[2] + this.heightOffset;
                 if (
                     Number.isFinite(p[0]) &&
                     Number.isFinite(p[1]) &&
-                    Number.isFinite(p[2])
+                    Number.isFinite(height)
                 ) {
-                    cartesians.push(Cartesian3.fromDegrees(p[0], p[1], p[2]));
+                    cartesians.push(Cartesian3.fromDegrees(p[0], p[1], height));
                 }
             }
             if (cartesians.length === 0) {
@@ -1135,7 +1308,7 @@ export default {
             const sphere = BoundingSphere.fromPoints(cartesians);
             // x1.5 -> flight fills ~2/3 of the view; floor radius 50 m -> view never under ~100 m
             sphere.radius = Math.max(sphere.radius * 1.5, 50);
-            this.viewer.camera.flyToBoundingSphere(sphere, { duration: 1.5 });
+            this.viewer.camera.flyToBoundingSphere(sphere, { duration });
         },
         updateScaleBar() {
             // Traditional map scale bar (bottom-right): measure the ground distance spanned by
@@ -1232,12 +1405,12 @@ export default {
                     string =
                         string +
                         ", rgba(" +
-                        change[1].red * 150 +
+                        change[1].red * 255 +
                         "," +
-                        change[1].green * 150 +
+                        change[1].green * 255 +
                         "," +
-                        change[1].blue * 150 +
-                        ", 100) " +
+                        change[1].blue * 255 +
+                        ", 0.3) " +
                         change[0] +
                         "%";
                 }
@@ -1960,7 +2133,7 @@ export default {
                         false,
                     ),
                 },
-                viewFrom: new Cartesian3(5, 0, 3),
+                viewFrom: FOLLOW_VIEW_FROM,
             });
         },
         // =========================================================================
@@ -1979,16 +2152,6 @@ export default {
                 sampledOrientation,
             );
             this.changeCamera();
-
-            if (this.state.vehicle === "boat") {
-                setTimeout(() => {
-                    this.viewer
-                        .flyTo(this.model, {
-                            offset: new HeadingPitchRange(0, -0.5, 100),
-                        })
-                        .then(() => this.changeCamera());
-                }, 3000);
-            }
         },
         // =========================================================================
         // 1. TRAJECTORY POINTS WITHIN THE TIME RANGE
@@ -2349,6 +2512,10 @@ export default {
             this.viewer.scene.requestRender();
         },
         getVehicleModel() {
+            // the one uploaded in the settings, for every vehicle type
+            if (this.state.customModel) {
+                return this.state.customModel.url;
+            }
             const type = this.state.vehicle;
             if (type === "submarine") {
                 return submarineModel;
@@ -2559,218 +2726,450 @@ export default {
 
 #distanceLegend {
     position: absolute;
-    bottom: 34px;
+    bottom: 40px;
     right: 10px;
     z-index: 5;
-    color: #fff;
-    font-size: 11px;
-    font-family: sans-serif;
+    padding: 4px 8px 6px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--glass);
+    color: var(--text);
+    font: 10.5px var(--mono);
     text-align: center;
-    text-shadow:
-        0 0 3px #000,
-        0 0 3px #000;
     pointer-events: none;
     user-select: none;
+    backdrop-filter: blur(18px) saturate(1.4);
 }
 
 #distanceLegend .distanceLegendLabel {
-    margin-bottom: 1px;
+    margin-bottom: 2px;
 }
 
 #distanceLegend .distanceLegendBar {
     height: 5px;
     min-width: 2px;
     margin: 0 auto;
-    background: rgb(255 255 255 / 55%);
-    border: 1px solid #fff;
+    background: rgb(94 231 255 / 35%);
+    border: 1px solid var(--accent);
     border-top: none;
     box-sizing: border-box;
 }
 
-#loadingOverlay h1 {
-    text-align: center;
-    position: relative;
-    top: 50%;
-    margin-top: -0.5em;
-}
-
-.sandcastle-loading #loadingOverlay {
-    display: block;
-}
-
-.sandcastle-loading #toolbar {
-    display: none;
-}
-
 #toolbar {
-    margin: 5px;
-    padding: 5px;
     position: absolute;
-    top: 0;
-    color: #eee;
-    font-family: Montserrat, sans-serif;
-    font-size: 9pt;
-    z-index: 1;
-    height: fit-content;
-    display: flex;
-}
-
-/* INFO PANEL */
-
-.infoPanel {
     top: 10px;
-    background-color: rgb(40 40 40 / 70%);
-    padding: 6px 10px;
-    border-radius: 5px;
-    border: 1px solid #444;
+    left: 10px;
+    z-index: 1;
+    display: flex;
+    height: fit-content;
+    color: var(--text);
+    font-size: 12px;
 }
 
-#wrapper {
-    width: 100%;
-    height: 100%;
-    position: relative;
+/* INFO PANEL: what the track is coloured by, and the legend */
+
+/* a fixed width: the menu would otherwise be as wide as its longest plotted expression */
+.infoPanel {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 168px;
+    max-height: calc(100vh - 220px);
+    padding: 8px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--glass);
+    box-shadow: 0 10px 40px -10px rgb(0 0 0 / 60%);
+    backdrop-filter: blur(18px) saturate(1.4);
+}
+
+.infoPanel table {
+    margin: 0 2px;
+}
+
+.legend-title {
+    margin: 2px 4px 0;
 }
 
 .mode {
-    padding: 0 4px;
+    padding: 1px 4px;
+    font-weight: 650;
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
 }
 
+#wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+/* the settings, under the toolbar's gear */
 .settings-panel {
     position: absolute;
-    top: 42px;
-    right: 5px;
+    top: 64px;
+    right: 10px;
     z-index: 2;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+    transform-origin: top right;
+    pointer-events: none;
+    transition:
+        opacity 0.16s,
+        transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.cesium-button {
-    display: inline-block;
-    position: relative;
-    background: #303336;
-    border: 1px solid #444;
-    color: #edffff;
-    fill: #edffff;
-    border-radius: 4px;
-    padding: 5px 12px;
-    margin: 2px 3px;
-    cursor: pointer;
-    overflow: hidden;
-    user-select: none;
-}
-
-.demo-container {
-    background-color: #303336;
-    border-radius: 5px;
-    padding: 5px;
-    margin: 5px 3px;
-    float: left;
-}
-
-.demo-container input {
-    vertical-align: middle;
-    margin-top: 0;
-    margin-right: 5px;
-}
-
-.demo-container div {
-    margin: 0;
-}
-
-input#collapsible {
-    display: none;
-}
-
-.lbl-toggle {
-    display: block;
-    text-transform: uppercase;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.25s ease-out;
-    margin: 0;
-}
-
-.lbl-toggle:hover {
-    color: #5b5b5b;
-}
-
-.lbl-toggle::before {
-    content: " ";
-    display: inline-block;
-    border-top: 5px solid transparent;
-    border-bottom: 5px solid transparent;
-    border-left: 5px solid currentcolor;
-    vertical-align: middle;
-    margin-right: 0.7rem;
-    transform: translateY(-2px);
-    transition: transform 0.2s ease-out;
-}
-
-.toggle:checked + .lbl-toggle::before {
-    transform: rotate(90deg) translateX(-3px);
-}
-
-.collapsible-content {
-    max-height: 0;
-    overflow: hidden;
-    transition: max-height 0.25s ease-in-out;
-}
-
-.toggle:checked + .lbl-toggle + .collapsible-content {
-    max-height: 350px;
-}
-
-.toggle:checked + .lbl-toggle {
-    border-bottom-right-radius: 0;
-    border-bottom-left-radius: 0;
-}
-
-.collapsible-content .content-inner {
-    background: rgb(250 224 66 / 20%);
-    border-bottom: 1px solid rgb(250 224 66 / 45%);
-    border-bottom-left-radius: 7px;
-    border-bottom-right-radius: 7px;
-    padding: 0.5rem 1rem;
+.settings-panel.open {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
 }
 </style>
 
 <style>
-/* TOOLBAR BUTTONS */
+/* Cesium's own widgets in the app's dark theme. Global: Cesium builds them outside Vue. */
 
-.cesium-toolbar-button {
-    background-color: rgb(61 58 56);
-    border-radius: 3px;
+.cesium-viewer {
+    font-family: var(--font);
+}
 
-    /* the icon in the middle of the button (the Font Awesome ones sat lower right) */
+/* TOOLBAR (top right): recenter, map provider, settings, as one glass bar */
+
+.cesium-viewer-toolbar {
+    top: 10px;
+    right: 10px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--glass);
+    box-shadow: 0 10px 40px -10px rgb(0 0 0 / 60%);
+    backdrop-filter: blur(18px) saturate(1.4);
+}
+
+.cesium-viewer-toolbar .cesium-toolbar-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    width: 34px;
+    height: 34px;
+    margin: 0;
     padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-ctl);
+    background: var(--fill);
+    color: var(--text);
+    font-size: 14px;
+    box-shadow: none;
+    transition:
+        background 0.15s,
+        border-color 0.15s,
+        transform 0.1s,
+        color 0.15s;
 }
 
-.cesium-toolbar-button:hover {
-    background-color: rgb(102 90 79);
+.cesium-viewer-toolbar .cesium-toolbar-button:hover {
+    border-color: var(--line-2);
+    background: var(--fill-hover);
     color: #fff;
     box-shadow: none;
-    border: #5b5b5b;
-    transition: all 1s ease;
 }
 
-/* HELP BUTTON */
+.cesium-viewer-toolbar .cesium-toolbar-button:focus {
+    border-color: var(--line);
+    color: var(--text);
+}
 
-.cesium-navigation-help-button svg {
-    width: 27px;
-    padding-left: 3px;
+.cesium-viewer-toolbar .cesium-toolbar-button:focus-visible {
+    border-color: rgb(94 231 255 / 60%);
+}
+
+.cesium-viewer-toolbar .cesium-toolbar-button:active {
+    border-color: var(--line-2);
+    background: var(--fill-hover);
     color: #fff;
+    box-shadow: none;
+    transform: scale(0.95);
 }
 
-/* CLOSE BUTTON */
+/* recenter while following the vehicle */
+.cesium-viewer-toolbar .cesium-toolbar-button.on {
+    border-color: transparent;
+    background: var(--accent);
+    color: var(--accent-ink);
+}
 
-.cesium-close-button svg {
-    stroke: white;
-    stroke-width: 2px;
-    width: 25px;
+.cesium-viewer-toolbar .cesium-toolbar-button i {
+    margin: 0;
+}
+
+/* the map provider button shows the chosen map */
+.cesium-baseLayerPicker-selected {
+    border-radius: 9px;
+    object-fit: cover;
+}
+
+/* MAP PROVIDERS */
+
+.cesium-viewer-toolbar .cesium-baseLayerPicker-dropDown {
+    top: calc(100% + 8px);
+    right: 0;
+    width: 292px;
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--glass-strong);
+    box-shadow: 0 10px 40px -10px rgb(0 0 0 / 60%);
+    backdrop-filter: blur(18px) saturate(1.4);
+    transform: translateY(-6px) scale(0.97);
+    transform-origin: top right;
+}
+
+.cesium-viewer-toolbar .cesium-baseLayerPicker-dropDown-visible {
+    transform: none;
+}
+
+.cesium-baseLayerPicker-sectionTitle {
+    margin: 0 2px 8px;
+    color: var(--dim);
+    font: 700 10.5px var(--font);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.cesium-baseLayerPicker-categoryTitle {
+    display: none;
+}
+
+.cesium-baseLayerPicker-choices {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.cesium-baseLayerPicker-item {
+    width: auto;
+    margin: 0;
+    padding: 6px 6px 4px;
+    border-radius: 10px;
+    transition: background 0.15s;
+}
+
+.cesium-baseLayerPicker-item:hover {
+    background: var(--fill-hover);
+}
+
+.cesium-baseLayerPicker-itemIcon {
+    width: 100%;
+    aspect-ratio: 1;
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.cesium-baseLayerPicker-item:hover .cesium-baseLayerPicker-itemIcon {
+    border-color: var(--line-2);
+    box-shadow: none;
+}
+
+.cesium-baseLayerPicker-itemLabel {
+    margin-top: 5px;
+    color: var(--muted);
+    font: 600 11px/1.3 var(--font);
+}
+
+.cesium-baseLayerPicker-item:hover .cesium-baseLayerPicker-itemLabel,
+.cesium-baseLayerPicker-item:focus .cesium-baseLayerPicker-itemLabel {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.cesium-baseLayerPicker-selectedItem .cesium-baseLayerPicker-itemIcon {
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 0 3px rgb(94 231 255 / 18%);
+}
+
+.cesium-baseLayerPicker-selectedItem .cesium-baseLayerPicker-itemLabel {
+    color: var(--accent);
+}
+
+/* CLOCK DIAL (bottom left): Cesium reads these colours when it draws it */
+
+.cesium-animation-themeNormal {
+    color: #1a1d27;
+}
+
+.cesium-animation-themeHover {
+    color: #2a3142;
+}
+
+.cesium-animation-themeSelect {
+    color: #3a2d6e;
+}
+
+.cesium-animation-themeDisabled {
+    color: #14161f;
+}
+
+.cesium-animation-themeKnob {
+    color: #0e1016;
+}
+
+.cesium-animation-themePointer {
+    color: #5ee7ff;
+}
+
+.cesium-animation-themeSwoosh {
+    color: #8b5cf6;
+}
+
+.cesium-animation-themeSwooshHover {
+    color: #5ee7ff;
+}
+
+.cesium-animation-svgText {
+    fill: var(--text);
+    font-family: var(--font);
+}
+
+.cesium-animation-rectButton .cesium-animation-buttonMain {
+    stroke: rgb(255 255 255 / 14%);
+}
+
+.cesium-animation-rectButton:hover .cesium-animation-buttonMain {
+    stroke: var(--accent);
+}
+
+.cesium-animation-rectButton:active .cesium-animation-buttonMain {
+    fill: #2a3142;
+}
+
+.cesium-animation-rectButton .cesium-animation-buttonPath {
+    fill: var(--text);
+}
+
+.cesium-animation-buttonToggled .cesium-animation-buttonGlow {
+    fill: var(--accent);
+}
+
+.cesium-animation-buttonToggled .cesium-animation-buttonMain,
+.cesium-animation-buttonToggled:hover .cesium-animation-buttonMain {
+    stroke: var(--accent);
+}
+
+.cesium-animation-shuttleRingBack {
+    fill: #0e1016;
+    fill-opacity: 0.85;
+    stroke: rgb(255 255 255 / 10%);
+}
+
+.cesium-animation-shuttleRingSwoosh line {
+    stroke: #8b5cf6;
+}
+
+.cesium-animation-knobOuter {
+    stroke: rgb(255 255 255 / 12%);
+}
+
+/* TIMELINE (bottom): the flight modes tint it (updateTimelineColors) */
+
+.cesium-viewer-timelineContainer {
+    height: 30px;
+    font-size: 12px;
+}
+
+.cesium-timeline-main {
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: rgb(12 13 18 / 88%);
+}
+
+.cesium-timeline-bar {
+    height: 30px;
+    background: rgb(12 13 18 / 88%);
+}
+
+.cesium-timeline-trackContainer {
+    border-top: 1px solid var(--line);
+}
+
+.cesium-timeline-ticLabel {
+    top: 2px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 10.5px;
+}
+
+.cesium-timeline-ruler {
+    font-family: var(--mono);
+    font-size: 10.5px;
+}
+
+.cesium-timeline-ticMain {
+    background: rgb(255 255 255 / 45%);
+}
+
+.cesium-timeline-ticSub {
+    background: rgb(255 255 255 / 28%);
+}
+
+.cesium-timeline-ticTiny {
+    background: rgb(255 255 255 / 16%);
+}
+
+.cesium-timeline-needle {
+    top: 0;
+    width: 2px;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgb(94 231 255 / 70%);
+}
+
+/* CREDITS (bottom, above the timeline) */
+
+.cesium-viewer-bottom {
+    opacity: 0.55;
+    transition: opacity 0.15s;
+}
+
+.cesium-viewer-bottom:hover {
+    opacity: 1;
+}
+
+.cesium-viewer .cesium-widget-credits {
+    color: var(--muted);
+    text-shadow: none;
+}
+
+.cesium-credit-lightbox-overlay {
+    background-color: rgb(10 11 16 / 60%);
+    backdrop-filter: blur(6px);
+}
+
+.cesium-credit-lightbox.cesium-credit-lightbox-expanded {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--glass-strong);
+    color: var(--text);
+}
+
+/* the frame time counter (development builds only) below the toolbar */
+.cesium-performanceDisplay-defaultContainer {
+    top: 64px;
 }
 
 .color-coding-select {
-    margin: 4px;
+    width: 100%;
+    height: 28px;
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 </style>

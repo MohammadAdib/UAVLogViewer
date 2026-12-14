@@ -1,18 +1,19 @@
 <template>
-    <div :id="[percent > 99 ? 'hideMe' : '']" class="progress1">
-        <div class="progress" style="height: 30px">
-            <div
-                class="progress-bar"
-                role="progressbar"
-                :style="{ width: percent + '%' }"
-                :aria-valuenow="percent"
-                aria-valuemin="0"
-                aria-valuemax="100"
+    <div class="progress1" :class="{ done: percent > 99 }">
+        <div class="progress-head">
+            <span>{{ percent < 100 ? "Loading" : complete }}</span>
+            <span v-if="percent < 100" class="pct"
+                >{{ percent.toFixed(1) }}%</span
             >
-                <strong>{{
-                    percent < 100 ? percent.toFixed(1) : complete
-                }}</strong>
-            </div>
+        </div>
+        <div
+            class="ui-bar"
+            role="progressbar"
+            :aria-valuenow="percent"
+            aria-valuemin="0"
+            aria-valuemax="100"
+        >
+            <i :style="{ width: percent + '%' }"></i>
         </div>
     </div>
 </template>
@@ -29,26 +30,29 @@ export default {
 
 <style scoped>
 .progress1 {
-    margin: 20px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-ctl);
+    background: var(--fill);
 }
 
-strong {
-    font-size: 150%;
+.progress-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+    color: var(--text);
+    font-weight: 600;
 }
 
-.progress .progress-bar {
-    background: rgb(0 50 168 / 63%);
-    background: linear-gradient(
-        0deg,
-        rgb(30 37 53 / 100%) 51%,
-        rgb(51 62 88 / 100%) 100%
-    );
-    transition: none;
+.pct {
+    color: var(--muted);
+    font: 12px var(--mono);
 }
 
-#hideMe {
+/* the finished bar stays a few seconds, then fades away */
+.done {
     animation: fade-out 5s ease-in 5s forwards;
-    animation-fill-mode: forwards;
 }
 
 @keyframes fade-out {

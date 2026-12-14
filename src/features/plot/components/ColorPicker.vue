@@ -106,101 +106,114 @@ export default {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem; /* 32px -- matches selects and buttons */
-    height: 2rem; /* 32px */
+    width: 32px;
+    height: 32px;
     padding: 0;
-    border: 1px solid rgb(91 100 117 / 76%); /* sidebar-standard divider */
-    border-radius: 4px; /* user-specified app radius */
-    background: #1a1e24; /* user-specified dark surface */
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--well);
     cursor: pointer;
+    transition: border-color 0.15s;
 }
 
 .color-picker-trigger:hover {
-    border-color: #a0a8b8;
+    border-color: var(--line-2);
 }
 
 .color-picker-trigger:focus-visible {
-    box-shadow: inset 0 0 0 2px rgb(212 127 0 / 60%);
+    border-color: rgb(94 231 255 / 60%);
     outline: none;
 }
 
 .color-picker-swatch {
     display: block;
-    width: 0.75rem; /* 12px -- closed-box swatch */
-    height: 0.75rem;
-    border-radius: 2px; /* 2px -- small square chip */
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
 }
 
 .color-picker-swatch-lg {
-    width: 1rem; /* 16px -- dropdown cell swatch */
-    height: 1rem;
+    width: 16px;
+    height: 16px;
 }
 
 .color-picker-panel {
     position: absolute;
-    top: calc(100% + 0.25rem); /* 4px -- gap from trigger */
+    top: calc(100% + 6px);
     right: 0;
     z-index: 1000;
-    background: #1a1e24;
-    border: 1px solid rgb(91 100 117 / 76%);
-    border-radius: 4px;
-    box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--glass-strong);
+    box-shadow: 0 10px 40px -10px rgb(0 0 0 / 60%);
+    backdrop-filter: blur(18px) saturate(1.4);
+    animation: pop 0.14s ease-out;
 }
 
 .color-picker-grid {
     display: grid;
     grid-template-columns: repeat(3, auto);
-    gap: 0.5rem;
-    padding: 0.5rem;
+    gap: 4px;
+    padding: 6px;
 }
 
 .color-picker-item {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 1.5rem; /* 24px cell: 16px swatch + 4px padding each side */
-    height: 1.5rem;
+    width: 28px;
+    height: 28px;
     padding: 0;
     border: 0;
-    border-radius: 2px;
+    border-radius: 8px;
     background: transparent;
     cursor: pointer;
 }
 
 .color-picker-item:hover,
 .color-picker-item.selected {
-    background: color-mix(in srgb, #1a1e24 92%, white);
+    background: rgb(255 255 255 / 9%);
+}
+
+.color-picker-item.selected {
+    box-shadow: inset 0 0 0 1px rgb(94 231 255 / 50%);
 }
 
 .color-picker-item:focus-visible {
-    box-shadow: inset 0 0 0 2px rgb(212 127 0 / 60%);
+    box-shadow: inset 0 0 0 2px rgb(94 231 255 / 60%);
     outline: none;
 }
 
 .color-picker-custom {
-    padding: 0.5rem;
-    border-top: 1px solid rgb(91 100 117 / 76%);
+    padding: 6px;
+    border-top: 1px solid var(--line);
 }
 
 .color-picker-custom label {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
-    padding: 0.25rem 0.5rem;
-    border-radius: 2px;
-    color: #fff;
-    font-size: 0.8125rem;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 12.5px;
+    line-height: 1.6;
     cursor: pointer;
 }
 
+.color-picker-custom label i {
+    margin: 0;
+    color: var(--accent);
+}
+
 .color-picker-custom label:hover {
-    background: color-mix(in srgb, #1a1e24 92%, white);
+    background: rgb(255 255 255 / 7%);
 }
 
 .color-picker-custom input[type="color"] {
     position: absolute;
-    opacity: 0;
     width: 0;
     height: 0;
+    opacity: 0;
 }
 </style>

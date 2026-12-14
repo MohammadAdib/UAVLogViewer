@@ -51,6 +51,8 @@ export const store = reactive({
     metadata: null,
     // cesium menu:
     modelScale: 1.0,
+    // the vehicle model uploaded in the 3D settings, { name, url } (features/scene/lib/vehicleModel.js)
+    customModel: null,
     heightOffset: 0.0,
     showClickableTrajectory: false,
     showTrajectory: true,
@@ -69,18 +71,20 @@ export const store = reactive({
     attitudeSources: {},
     attitudeSource: null,
     showWaypoints: true,
-    cameraType: "follow",
+    // the 3D view opens on the whole flight; recenter switches to "follow" and back
+    cameraType: "free",
     expressions: [], // holds message name
     expressionErrors: [],
     plotCache: {},
     allAxis: [0, 1, 2, 3, 4, 5],
+    // the plot series colours, bright enough for the dark plots (theme.css)
     allColors: [
-        "#1f77b4",
-        "#ff7f0e",
-        "#2ca02c",
-        "#d62728",
-        "#9467BD",
-        "#8C564B",
+        "#5ee7ff",
+        "#fb923c",
+        "#4ade80",
+        "#f472b6",
+        "#a78bfa",
+        "#facc15",
     ],
     radioMode: "2",
     /* global _COMMIT_ */

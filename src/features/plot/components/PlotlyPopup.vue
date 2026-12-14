@@ -10,7 +10,7 @@ import Plotly from "plotly.js/lib/core";
 import { markRaw } from "vue";
 import { store } from "@/shared/stores/index.js";
 
-import { darken } from "@/shared/lib/cssColor.js";
+import { lighten } from "@/shared/lib/cssColor.js";
 import { downloadData } from "@/shared/lib/download.js";
 import { plotCsv } from "@/features/plot/lib/plotCsv.js";
 import {
@@ -382,8 +382,8 @@ export default {
         getModeColor(time) {
             return this.cssColors[this.setOfModes.indexOf(this.getMode(time))];
         },
-        darker(color) {
-            return darken(color, 0.2);
+        lighter(color) {
+            return lighten(color, 0.25);
         },
         redrawModes() {
             if (this.gd?.data?.length) {
@@ -411,7 +411,7 @@ export default {
                     x1: this.axis.toAxis(modeChanges[i + 1][0]),
                     y1: 1,
                     fillcolor: this.getModeColor(modeChanges[i][0] + 1),
-                    opacity: 0.15,
+                    opacity: 0.09,
                     line: {
                         width: 0,
                     },
@@ -455,7 +455,7 @@ export default {
                     text: event[1].toLowerCase(),
                     showarrow: true,
                     arrowwidth: 1,
-                    arrowcolor: "#999999",
+                    arrowcolor: "#5c6375",
                     ay: i,
                     ax: 0,
                 });
@@ -481,7 +481,7 @@ export default {
                     text: "<b>" + modeChanges[i][1] + "</b>",
                     showarrow: false,
                     font: {
-                        color: this.darker(
+                        color: this.lighter(
                             this.getModeColor(modeChanges[i][0] + 1),
                         ),
                     },
@@ -542,7 +542,7 @@ export default {
                     text: change[1] + "->" + change[2].toFixed(4),
                     showarrow: true,
                     arrowwidth: 1,
-                    arrowcolor: "#999999",
+                    arrowcolor: "#5c6375",
                     ay: i,
                     ax: 0,
                 });
