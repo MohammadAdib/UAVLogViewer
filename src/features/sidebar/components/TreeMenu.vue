@@ -110,7 +110,7 @@ export default {
             this.$nextTick(function () {
                 const msgs = [];
                 for (const msg of preset) {
-                    msgs.push([msg[0], msg[1], msg[2]]);
+                    msgs.push([msg[0], msg[1], msg[2], msg.label]);
                 }
                 this.$eventHub.$emit("addPlots", msgs);
             });

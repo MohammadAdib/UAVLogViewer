@@ -1,62 +1,58 @@
 import { Color } from "cesium";
 
+// Colours the track by a plotted expression (its values in state.plotCache): red at its lowest in
+// the part of the flight shown (setRange), green at its highest, yellow between.
 export default class ColorCoderPlot {
     requiredMessages = [];
     lastindex = 0; // lets track this so we are more efficient
-    maxDist = 3;
     stats = null;
+    range = null;
     constructor(state, key) {
         this.state = state;
         this.key = key;
     }
 
-    computeStats(arr) {
-        const n = arr.length;
-        if (n === 0) return { min: null, max: null, avg: null, std: null };
-
+    // The lowest and highest values from start to end (log ms), so that the colours spread over the
+    // time range on the timeline rather than the whole log (where a cruise at one speed was all
+    // one colour)
+    setRange(start, end) {
+        if (this.range?.[0] === start && this.range?.[1] === end) {
+            return;
+        }
+        this.range = [start, end];
+        const { x, y } = this.state.plotCache[this.key];
         let min = Infinity;
         let max = -Infinity;
-        let sum = 0;
-        let sumOfSquares = 0;
-
-        for (let i = 0; i < n; i++) {
-            const value = arr[i];
-            if (!value) continue;
-            if (value < min) min = value;
-            if (value > max) max = value;
-            sum += value;
-            sumOfSquares += value * value;
+        for (let i = 0; i < x.length; i++) {
+            const value = y[i];
+            if (x[i] >= start && x[i] <= end && Number.isFinite(value)) {
+                min = Math.min(min, value);
+                max = Math.max(max, value);
+            }
         }
-
-        const avg = sum / n;
-        // Calculate variance as: (sumOfSquares/n) - avg^2
-        // Then, standard deviation is the square root of variance
-        const std = Math.sqrt(sumOfSquares / n - avg * avg);
-        return { min, max, avg, std };
+        this.stats = min <= max ? { min, max } : null;
     }
 
     getLegend() {
-        const legend = [
+        const value = (v) =>
+            this.stats ? String(Number(v.toPrecision(4))) : "";
+        return [
             {
-                name: "high",
+                name: "High",
+                value: value(this.stats?.max),
                 color: "rgb(0, 255, 0)",
             },
             {
-                name: "low",
+                name: "Low",
+                value: value(this.stats?.min),
                 color: "rgb(255, 0, 0)",
             },
         ];
-        return legend;
-    }
-
-    getMax() {
-        return this.stats.avg + this.stats.std * 2;
     }
 
     getColor(time) {
-        if (!this.stats) {
-            this.stats = this.computeStats(this.state.plotCache[this.key].y);
-            console.log("stats", this.stats);
+        if (!this.range) {
+            this.setRange(-Infinity, Infinity);
         }
         const data = this.state.plotCache[this.key];
         if (!this.timeRange) {
@@ -75,7 +71,7 @@ export default class ColorCoderPlot {
             this.lastindex++;
         }
         const value = data.y[this.lastindex];
-        if (value === null) {
+        if (value === null || !this.stats) {
             return new Color(0, 0, 0);
         }
         // 0 at the minimum to 1 at the maximum: low is red, high is green, as in the legend,

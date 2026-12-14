@@ -23,11 +23,22 @@
                         :key="'field' + index"
                     >
                         <li class="field plotsetup">
-                            <expression-editor
-                                v-model="field.name"
-                                :suggestions="completionOptions"
-                                class="expression-editor"
-                            />
+                            <!-- the expression, and the nickname shown for it in the plot -->
+                            <div class="expression-col">
+                                <expression-editor
+                                    v-model="field.name"
+                                    :suggestions="completionOptions"
+                                    class="expression-editor"
+                                />
+                                <input
+                                    v-model.trim="field.label"
+                                    class="nickname-input"
+                                    type="text"
+                                    placeholder="Nickname"
+                                    spellcheck="false"
+                                    :aria-label="'Nickname for ' + field.name"
+                                />
+                            </div>
                             <button
                                 type="button"
                                 class="axis-toggle"
@@ -189,11 +200,13 @@ export default {
         savePreset(name) {
             const myStorage = globalThis.localStorage;
             const saved = JSON.parse(myStorage.getItem("savedFields")) || {};
+            // [expression, axis, colour, (user preset flag), nickname]
             saved[name] = this.state.expressions.map((field) => [
                 field.name,
                 field.axis,
                 field.color,
                 field.function,
+                field.label || null,
             ]);
             myStorage.setItem("savedFields", JSON.stringify(saved));
             this.$eventHub.$emit("presetsChanged");
@@ -238,13 +251,53 @@ li.field {
 
 li.plotsetup {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 6px;
 }
 
-li.plotsetup .expression-editor {
+.expression-col {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    gap: 2px;
     min-width: 0;
+}
+
+li.plotsetup .expression-editor {
+    width: 100%;
+    min-width: 0;
+}
+
+/* a quiet line under the expression until it is used */
+.nickname-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 24px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    outline: none;
+    transition:
+        border-color 0.15s,
+        background 0.15s;
+}
+
+.nickname-input::placeholder {
+    color: var(--dim);
+    font-weight: 400;
+}
+
+.nickname-input:hover {
+    border-color: var(--line);
+}
+
+.nickname-input:focus {
+    border-color: rgb(94 231 255 / 40%);
+    background: var(--well);
 }
 
 li.plotsetup .axis-toggle,
@@ -258,6 +311,7 @@ li.plotsetup .remove-button {
     justify-content: center;
     width: 28px;
     height: 28px;
+    margin-top: 2px;
     border-radius: 8px;
     color: var(--muted);
     transition:

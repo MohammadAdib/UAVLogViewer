@@ -29,7 +29,12 @@
                     <tbody>
                         <tr v-for="mode in colorCodeLegend" :key="mode.name">
                             <td class="mode" :style="{ color: mode.color }">
-                                {{ mode.name }}
+                                {{ mode.name
+                                }}<span
+                                    v-if="mode.value"
+                                    class="legend-value"
+                                    >{{ mode.value }}</span
+                                >
                             </td>
                         </tr>
                     </tbody>
@@ -315,6 +320,7 @@ export default {
             startTimeMs: 0,
             lastEmitted: 0,
             colorCoder: null,
+            legendVersion: 0,
             selectedColorCoder: "Mode",
             scaleBarLabel: "",
             scaleBarWidth: 0,
@@ -357,7 +363,10 @@ export default {
         },
 
         colorCodeLegend() {
-            return this.colorCoder?.getLegend() ?? [];
+            // legendVersion: a new time range changes a plot's high and low
+            return this.legendVersion >= 0
+                ? (this.colorCoder?.getLegend() ?? [])
+                : [];
         },
         setOfModes() {
             const set = [];
@@ -744,10 +753,11 @@ export default {
                     "(low - czm_encodedCameraPositionMCLow) * (1.0 + czm_epsilon7);",
                 );
         },
-        // the name in the colouring menu: a plotted expression is its own name
+        // the name in the colouring menu: a plotted expression by its nickname, if it has one
         coderLabel(key) {
             const names = { Mode: "Flight mode", range: "Rangefinder depth" };
-            return names[key] ?? key;
+            const plotted = this.state.expressions.find((e) => e.name === key);
+            return names[key] ?? (plotted?.label || key);
         },
         async updateColor() {
             const newCoder = this.availableColorCoders[this.selectedColorCoder];
@@ -2294,6 +2304,9 @@ export default {
             // Time range visible on the timeline
             const startTime = this.cesiumTimeToMs(this.timelineStart);
             const endTime = this.cesiumTimeToMs(this.timelineStop);
+            // a plot's colours (and its high and low) spread over this range
+            this.colorCoder?.setRange?.(startTime, endTime);
+            this.legendVersion++;
             // Filter the points
             const pointsInRange = this.getPointsInTimeRange(startTime, endTime);
             // Group them by color
@@ -2797,6 +2810,12 @@ export default {
 
 .infoPanel table {
     margin: 0 2px;
+}
+
+.legend-value {
+    margin-left: 8px;
+    color: var(--muted);
+    font: 500 11px var(--mono);
 }
 
 .legend-title {

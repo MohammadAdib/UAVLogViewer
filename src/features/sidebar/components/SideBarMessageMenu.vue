@@ -252,7 +252,8 @@ export default {
     },
     methods: {
         // adds the fields (each with a color index) to dict[key] up to the first one
-        // the log doesn't have; false if there was such a field
+        // the log doesn't have; false if there was such a field. A field's nickname is its label
+        // (XML presets) or its fifth value (saved presets)
         addPresetFields(dict, key, fields) {
             let color = 0;
             for (const field of fields) {
@@ -260,7 +261,14 @@ export default {
                     return false;
                 }
                 dict[key] ??= { messages: [] };
-                dict[key].messages.push([...field, color++]);
+                const message = [...field, color++];
+                const label =
+                    field.label ??
+                    (typeof field[4] === "string" ? field[4] : undefined);
+                if (label) {
+                    message.label = label;
+                }
+                dict[key].messages.push(message);
             }
             return true;
         },
@@ -281,9 +289,19 @@ export default {
                     const expressions = Array.isArray(graph.expression)
                         ? graph.expression
                         : [graph.expression];
+                    // labels="Airspeed|Wh/km|Watts": nicknames for the fields, in order
+                    const labels = graph["@_labels"]?.split("|") ?? [];
                     // graphs with several expressions share a name: pad it so each keeps its own key
                     expressions.forEach((expression, i) => {
-                        graphs[name + " ".repeat(i)] = presetFields(expression);
+                        const fields = presetFields(expression).filter(
+                            (field) => field[0] !== "",
+                        );
+                        fields.forEach((field, k) => {
+                            if (labels[k]) {
+                                field.label = labels[k];
+                            }
+                        });
+                        graphs[name + " ".repeat(i)] = fields;
                     });
                 }
             }

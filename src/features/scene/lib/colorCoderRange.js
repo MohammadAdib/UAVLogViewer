@@ -37,11 +37,11 @@ export default class ColorCoderRange {
     getLegend() {
         const legend = [
             {
-                name: "shallow",
+                name: "Shallow",
                 color: "rgb(255, 0, 0)",
             },
             {
-                name: "deep",
+                name: "Deep",
                 color: "rgb(0, 0, 255)",
             },
         ];

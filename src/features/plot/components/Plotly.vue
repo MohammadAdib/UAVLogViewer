@@ -366,9 +366,10 @@ export default {
                     // const plotLayout = JSON.parse(JSON.stringify(gd.layout))
                     // const plotConfig = { showLink: false, displayModeBar: true }
 
-                    // Open a new window
+                    // Open a new window: this page's /plot route (the app may be served from a
+                    // sub-path, e.g. /UAVLogViewer/ on GitHub Pages)
                     const newWindow = window.open(
-                        "/#/plot",
+                        `${window.location.origin}${window.location.pathname}#/plot`,
                         "_blank",
                         "toolbar=no,scrollbars=yes,resizable=yes,top=500,left=500,width=800,height=400,allow-scripts",
                     );
@@ -504,7 +505,8 @@ export default {
             }
             return false;
         },
-        createNewField(fieldname, axis, color) {
+        // label: the expression's nickname, shown instead of it in the legend and on its axis
+        createNewField(fieldname, axis, color, label) {
             if (color === undefined) {
                 color = firstFreeColor(this.state);
             } else if (!Number.isNaN(Number(color))) {
@@ -517,6 +519,7 @@ export default {
                 name: fieldname,
                 color,
                 axis,
+                ...(label ? { label } : {}),
             };
         },
 
@@ -557,7 +560,12 @@ export default {
                 const expression = plot[0];
                 if (!this.isPlotted(expression)) {
                     newplots.push(
-                        this.createNewField(expression, plot[1], plot[2]),
+                        this.createNewField(
+                            expression,
+                            plot[1],
+                            plot[2],
+                            plot[3],
+                        ),
                     );
                 }
             }
@@ -618,7 +626,7 @@ export default {
             const names = [];
             for (const field of this.state.expressions) {
                 if (field.axis === fieldAxis) {
-                    names.push(field.name);
+                    names.push(field.label || field.name);
                 }
             }
             return names.join(", ");
@@ -835,7 +843,7 @@ export default {
                   }
                 : { size: 4, color: expression.color };
             const trace = {
-                name: expression.name,
+                name: expression.label || expression.name,
                 // type: 'scattergl',
                 mode: data.isSwissCheese ? "lines+markers" : "lines",
                 x: this.axis.toAxisArray(data.x),

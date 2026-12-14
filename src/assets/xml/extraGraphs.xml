@@ -1,8 +1,9 @@
 <graphs>
  <!-- This fork's own presets, beside MAVExplorer's (mavgraphs*.xml). Same format: expressions
-      separated by spaces, ":2" or ":3" puts one on that axis. -->
+      separated by spaces, ":2" or ":3" puts one on that axis. labels="A|B|C": the fields'
+      nicknames, in order, shown in the legend instead of the expressions. -->
 
- <graph name='Plane/Efficiency'>
+ <graph name='Plane/Efficiency' labels='Airspeed|Wh/km|Watts'>
   <description>Airspeed (m/s); the energy used per kilometre flown through the air, battery power over airspeed (Wh/km, second axis, only above 5 m/s so that hovering and the ground leave gaps); and the battery's power (W, third axis).</description>
   <expression>CTUN.As (CTUN.As>5?1/(3.6*CTUN.As):Number.NaN)*BAT[0].Volt*BAT[0].Curr:2 BAT[0].Volt*BAT[0].Curr:3</expression>
   <expression>CTUN.As (CTUN.As>5?1/(3.6*CTUN.As):Number.NaN)*BAT.Volt*BAT.Curr:2 BAT.Volt*BAT.Curr:3</expression>
