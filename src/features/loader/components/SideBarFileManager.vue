@@ -172,16 +172,19 @@ export default {
                 this.state.logType = "tlog";
             } else {
                 url = file;
-                // Set the file name for display purposes
-                const urlParts = url.split("/");
-                this.state.file = urlParts[urlParts.length - 1];
+                // Set the file name for display purposes (My%20Log.bin is "My Log.bin")
+                const urlParts = url.split("?")[0].split("/");
+                this.state.file = decodeURIComponent(urlParts.at(-1));
             }
             const oReq = new XMLHttpRequest();
             console.log(`loading file from ${url}`);
 
-            // Set the log type based on file extension
-            this.state.logType = url.indexOf(".tlog") > 0 ? "tlog" : "bin";
-            if (url.indexOf(".txt") > 0) {
+            // Set the log type based on file extension, in any case (.BIN, .TLOG)
+            const lowerUrl = url.toLowerCase();
+            const isTlog = lowerUrl.includes(".tlog");
+            const isDji = lowerUrl.includes(".txt");
+            this.state.logType = isTlog ? "tlog" : "bin";
+            if (isDji) {
                 this.state.logType = "dji";
             }
 
@@ -194,10 +197,7 @@ export default {
 
                 this.transferMessage = "Download Done";
                 this.sampleLoaded = true;
-                parseLog(arrayBuffer, {
-                    isTlog: url.indexOf(".tlog") > 0,
-                    isDji: url.indexOf(".txt") > 0,
-                });
+                parseLog(arrayBuffer, { isTlog, isDji });
             };
             oReq.addEventListener(
                 "progress",
