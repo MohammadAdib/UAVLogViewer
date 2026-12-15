@@ -59,7 +59,7 @@ export default {
     z-index: 3000;
     display: grid;
     place-items: center;
-    background: rgb(10 11 16 / 60%);
+    background: rgb(0 0 0 / 60%);
     backdrop-filter: blur(6px);
     opacity: 0;
     pointer-events: none;
@@ -70,18 +70,17 @@ export default {
     opacity: 1;
 }
 
-/* a gradient frame around the window, its hue turning */
+/* a gradient frame around the window */
 .drop::before {
     content: "";
     position: absolute;
     inset: 14px;
     padding: 2px;
     border-radius: 22px;
-    background: var(--grad);
+    background: var(--banner);
     mask:
         linear-gradient(#000 0 0) content-box exclude,
         linear-gradient(#000 0 0);
-    animation: hue 3s linear infinite;
 }
 
 .drop div {

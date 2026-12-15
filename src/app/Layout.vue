@@ -432,7 +432,7 @@ export default {
 
 .plot-pane {
     padding: 6px 4px 2px;
-    background: var(--glass);
+    background: var(--plot-pane);
 }
 
 .map-pane {
@@ -454,7 +454,7 @@ export default {
     z-index: 1000;
     display: grid;
     place-items: center;
-    background: rgb(10 11 16 / 45%);
+    background: rgb(0 0 0 / 45%);
     backdrop-filter: blur(3px);
 }
 
@@ -487,9 +487,7 @@ export default {
 .map-error-container i {
     margin-bottom: 1rem;
     font-size: 2.5rem;
-    background: var(--grad);
-    background-clip: text;
-    color: transparent;
+    color: var(--accent);
 }
 
 .map-error-container h3 {

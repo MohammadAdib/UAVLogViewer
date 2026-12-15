@@ -121,7 +121,7 @@ export default {
 }
 
 .color-picker-trigger:focus-visible {
-    border-color: rgb(94 231 255 / 60%);
+    border-color: rgb(var(--accent-rgb) / 60%);
     outline: none;
 }
 
@@ -176,11 +176,11 @@ export default {
 }
 
 .color-picker-item.selected {
-    box-shadow: inset 0 0 0 1px rgb(94 231 255 / 50%);
+    box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 50%);
 }
 
 .color-picker-item:focus-visible {
-    box-shadow: inset 0 0 0 2px rgb(94 231 255 / 60%);
+    box-shadow: inset 0 0 0 2px rgb(var(--accent-rgb) / 60%);
     outline: none;
 }
 

@@ -280,17 +280,17 @@ div.circle {
         linear-gradient(
             90deg,
             transparent 49.6%,
-            rgb(94 231 255 / 22%) 49.6%,
-            rgb(94 231 255 / 22%) 50.4%,
+            rgb(var(--accent-rgb) / 22%) 49.6%,
+            rgb(var(--accent-rgb) / 22%) 50.4%,
             transparent 50.4%
         ),
         linear-gradient(
             transparent 49.6%,
-            rgb(94 231 255 / 22%) 49.6%,
-            rgb(94 231 255 / 22%) 50.4%,
+            rgb(var(--accent-rgb) / 22%) 49.6%,
+            rgb(var(--accent-rgb) / 22%) 50.4%,
             transparent 50.4%
         ),
-        radial-gradient(circle, #14161f 0%, #07080c 100%);
+        radial-gradient(circle, var(--fill) 0%, var(--bg) 100%);
     box-shadow: inset 0 0 18px rgb(0 0 0 / 60%);
 }
 
@@ -302,7 +302,7 @@ div.stick {
     border-radius: 50%;
     background: var(--accent);
     box-shadow:
-        0 0 0 3px rgb(94 231 255 / 22%),
-        0 0 12px rgb(94 231 255 / 80%);
+        0 0 0 3px rgb(var(--accent-rgb) / 22%),
+        0 0 12px rgb(var(--accent-rgb) / 80%);
 }
 </style>

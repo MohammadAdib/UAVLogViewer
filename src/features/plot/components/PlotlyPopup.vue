@@ -455,7 +455,7 @@ export default {
                     text: event[1].toLowerCase(),
                     showarrow: true,
                     arrowwidth: 1,
-                    arrowcolor: "#5c6375",
+                    arrowcolor: "#858483",
                     ay: i,
                     ax: 0,
                 });
@@ -542,7 +542,7 @@ export default {
                     text: change[1] + "->" + change[2].toFixed(4),
                     showarrow: true,
                     arrowwidth: 1,
-                    arrowcolor: "#5c6375",
+                    arrowcolor: "#858483",
                     ay: i,
                     ax: 0,
                 });

@@ -355,16 +355,14 @@ export default {
 }
 
 #drop_zone:hover {
-    border-color: rgb(94 231 255 / 45%);
-    background: rgb(94 231 255 / 5%);
+    border-color: rgb(var(--accent-rgb) / 45%);
+    background: rgb(var(--accent-rgb) / 5%);
 }
 
 #drop_zone i {
     margin: 0 0 4px;
     font-size: 26px;
-    background: var(--grad);
-    background-clip: text;
-    color: transparent;
+    color: var(--accent);
 }
 
 #drop_zone p {
@@ -379,13 +377,5 @@ export default {
 #drop_zone .formats {
     color: var(--dim);
     font: 11px var(--mono);
-}
-
-.file-manager .ui-btn {
-    font-weight: 600;
-}
-
-.file-manager .ui-btn i {
-    color: var(--accent);
 }
 </style>

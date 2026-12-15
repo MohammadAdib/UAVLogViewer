@@ -86,7 +86,9 @@
                         </tr>
                         <tr v-if="!GpsPosition && locationError">
                             <td></td>
-                            <td style="color: #b00">{{ locationError }}</td>
+                            <td style="color: var(--danger)">
+                                {{ locationError }}
+                            </td>
                         </tr>
                         <tr v-if="!positionValid">
                             <td></td>
@@ -223,7 +225,7 @@
                     <polyline
                         :points="fitnessPoints"
                         fill="none"
-                        stroke="#5ee7ff"
+                        stroke="var(--accent)"
                         stroke-width="1.5"
                     />
                 </svg>
@@ -1452,7 +1454,7 @@ table.results td.actions {
 }
 
 .fitness-worse {
-    color: #f472b6;
+    color: var(--danger);
     font-weight: 700;
 }
 

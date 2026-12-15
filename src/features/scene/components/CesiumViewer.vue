@@ -524,7 +524,7 @@ export default {
         // The objects declared here are not watched by Vue
         this.viewer = null; // Cesium viewer instance
         this.model = null; // Vehicle model
-        this.vehicleVisibility = null; // lighting and outline of the vehicle
+        this.vehicleVisibility = null; // lighting of the vehicle
         this.hasLogTime = false;
         this.waypoints = null; // Autopilot Waypoints
         this.trajectory = null; // GPS trajectory (in degrees)
@@ -615,10 +615,7 @@ export default {
                     this.trajectory = this.viewer.entities.add(new Entity());
                     this.trajectoryUpdateTimeout = null;
                     this.viewer.scene.globe.enableLighting = true;
-                    this.vehicleVisibility = new VehicleVisibility(
-                        this.viewer,
-                        () => this.model,
-                    );
+                    this.vehicleVisibility = new VehicleVisibility(this.viewer);
                     this.viewer.scene.postRender.addEventListener(
                         this.onFrameUpdate,
                     );
@@ -2153,6 +2150,8 @@ export default {
                         () => this.modelScale / 10,
                         false,
                     ),
+                    silhouetteColor: Color.BLACK,
+                    silhouetteSize: 2, // pixels
                 },
                 viewFrom: FOLLOW_VIEW_FROM,
             });
@@ -2773,7 +2772,7 @@ export default {
     height: 5px;
     min-width: 2px;
     margin: 0 auto;
-    background: rgb(94 231 255 / 35%);
+    background: rgb(var(--accent-rgb) / 35%);
     border: 1px solid var(--accent);
     border-top: none;
     box-sizing: border-box;
@@ -2914,7 +2913,7 @@ export default {
 }
 
 .cesium-viewer-toolbar .cesium-toolbar-button:focus-visible {
-    border-color: rgb(94 231 255 / 60%);
+    border-color: rgb(var(--accent-rgb) / 60%);
 }
 
 .cesium-viewer-toolbar .cesium-toolbar-button:active {
@@ -3023,7 +3022,7 @@ export default {
 
 .cesium-baseLayerPicker-selectedItem .cesium-baseLayerPicker-itemIcon {
     border: 2px solid var(--accent);
-    box-shadow: 0 0 0 3px rgb(94 231 255 / 18%);
+    box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 18%);
 }
 
 .cesium-baseLayerPicker-selectedItem .cesium-baseLayerPicker-itemLabel {
@@ -3033,35 +3032,35 @@ export default {
 /* CLOCK DIAL (bottom left): Cesium reads these colours when it draws it */
 
 .cesium-animation-themeNormal {
-    color: #1a1d27;
+    color: var(--fill);
 }
 
 .cesium-animation-themeHover {
-    color: #2a3142;
+    color: var(--fill-hover);
 }
 
 .cesium-animation-themeSelect {
-    color: #3a2d6e;
+    color: var(--accent-dark);
 }
 
 .cesium-animation-themeDisabled {
-    color: #14161f;
+    color: #2a2b2c;
 }
 
 .cesium-animation-themeKnob {
-    color: #0e1016;
+    color: #1e1f20;
 }
 
 .cesium-animation-themePointer {
-    color: #5ee7ff;
+    color: var(--accent);
 }
 
 .cesium-animation-themeSwoosh {
-    color: #8b5cf6;
+    color: var(--accent-2);
 }
 
 .cesium-animation-themeSwooshHover {
-    color: #5ee7ff;
+    color: var(--accent-3);
 }
 
 .cesium-animation-svgText {
@@ -3078,7 +3077,7 @@ export default {
 }
 
 .cesium-animation-rectButton:active .cesium-animation-buttonMain {
-    fill: #2a3142;
+    fill: var(--fill-hover);
 }
 
 .cesium-animation-rectButton .cesium-animation-buttonPath {
@@ -3095,13 +3094,13 @@ export default {
 }
 
 .cesium-animation-shuttleRingBack {
-    fill: #0e1016;
+    fill: #1e1f20;
     fill-opacity: 0.85;
     stroke: rgb(255 255 255 / 10%);
 }
 
 .cesium-animation-shuttleRingSwoosh line {
-    stroke: #8b5cf6;
+    stroke: var(--accent-2);
 }
 
 .cesium-animation-knobOuter {
@@ -3118,12 +3117,12 @@ export default {
 .cesium-timeline-main {
     border: 0;
     border-top: 1px solid var(--line);
-    background: rgb(12 13 18 / 88%);
+    background: var(--glass);
 }
 
 .cesium-timeline-bar {
     height: 30px;
-    background: rgb(12 13 18 / 88%);
+    background: var(--glass);
 }
 
 .cesium-timeline-trackContainer {
@@ -3158,7 +3157,7 @@ export default {
     top: 0;
     width: 2px;
     background: var(--accent);
-    box-shadow: 0 0 8px rgb(94 231 255 / 70%);
+    box-shadow: 0 0 8px rgb(var(--accent-rgb) / 70%);
 }
 
 /* CREDITS (bottom, above the timeline) */
@@ -3178,7 +3177,7 @@ export default {
 }
 
 .cesium-credit-lightbox-overlay {
-    background-color: rgb(10 11 16 / 60%);
+    background-color: rgb(0 0 0 / 60%);
     backdrop-filter: blur(6px);
 }
 

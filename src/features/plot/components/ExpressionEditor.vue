@@ -224,7 +224,7 @@ export default {
 }
 
 .code-input:focus {
-    border-color: rgb(94 231 255 / 40%);
+    border-color: rgb(var(--accent-rgb) / 40%);
 }
 
 .suggestions-box {
@@ -251,7 +251,7 @@ export default {
 }
 
 .suggestion-item.selected {
-    background: rgb(94 231 255 / 12%);
+    background: rgb(var(--accent-rgb) / 12%);
     color: var(--accent);
 }
 </style>

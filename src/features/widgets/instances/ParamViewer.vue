@@ -246,7 +246,7 @@ input#filterbox {
 }
 
 .param-check__box:focus-visible {
-    outline: 2px solid rgb(94 231 255 / 60%);
+    outline: 2px solid rgb(var(--accent-rgb) / 60%);
     outline-offset: 1px;
 }
 

@@ -66,7 +66,7 @@ const updatemenus = [
         type: "buttons",
         bgcolor: "rgba(255, 255, 255, 0.04)",
         bordercolor: "rgba(255, 255, 255, 0.14)",
-        font: { color: "#e8ebf2", size: 11 },
+        font: { color: "#ffffff", size: 11 },
         x: 0.1,
         xanchor: "left",
         y: 1.2,
@@ -74,11 +74,13 @@ const updatemenus = [
     },
 ];
 
-// The plots in the app's dark theme (theme.css): the pane's glass shows through the paper
+// The plots in the app's dark theme (theme.css): the pane's grey (--plot-pane) shows through the
+// paper, around a darker chart
 const DARK = {
-    text: "#e8ebf2",
-    muted: "#8d94a6",
-    grid: "rgba(255, 255, 255, 0.06)",
+    text: "#ffffff",
+    muted: "#c4c3c2",
+    chart: "#1f1f20", // the theme's ZedGraphChartFill
+    grid: "rgba(255, 255, 255, 0.08)",
     zero: "rgba(255, 255, 255, 0.18)",
     line: "rgba(255, 255, 255, 0.14)",
     font: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
@@ -104,23 +106,23 @@ const plotOptions = {
         y: 1,
         traceorder: "normal",
         borderwidth: 1,
-        bgcolor: "rgba(14, 16, 22, 0.85)",
+        bgcolor: "rgba(56, 57, 58, 0.9)",
         bordercolor: DARK.line,
         font: { color: DARK.text },
     },
     showlegend: true,
     font: { family: DARK.font, color: DARK.text },
-    plot_bgcolor: "rgba(255, 255, 255, 0.015)",
+    plot_bgcolor: DARK.chart,
     paper_bgcolor: "rgba(0, 0, 0, 0)",
     hoverlabel: {
-        bgcolor: "#14161f",
+        bgcolor: "#38393a",
         bordercolor: DARK.line,
         font: { color: DARK.text, family: DARK.font },
     },
     modebar: {
         bgcolor: "rgba(0, 0, 0, 0)",
         color: DARK.muted,
-        activecolor: "#5ee7ff",
+        activecolor: "#ff911b",
     },
     // autosize: true,
     margin: { t: 20, l: 0, b: 30, r: 10 },
@@ -130,9 +132,9 @@ const plotOptions = {
     },
     yaxis: {
         ...yAxisStyle,
-        title: { font: { color: "#5ee7ff" } },
+        title: { font: { color: "#ff911b" } },
         tickfont: {
-            color: "#5ee7ff",
+            color: "#ff911b",
             size: 12,
         },
         anchor: "free",
@@ -145,8 +147,8 @@ const plotOptions = {
     // tickmode auto: Plotly 4 would sync an overlaying axis' ticks to the first axis
     yaxis2: {
         ...yAxisStyle,
-        title: { font: { color: "#fb923c" } },
-        tickfont: { color: "#fb923c", size: 12 },
+        title: { font: { color: "#5ee7ff" } },
+        tickfont: { color: "#5ee7ff", size: 12 },
         anchor: "free",
         overlaying: "y",
         side: "left",
@@ -917,7 +919,7 @@ export default {
                 ...xAxisStyle,
                 ...this.axis.layout(this.axis.fromAxis(dataEnd(plotData))),
                 rangeslider: {
-                    bgcolor: "rgba(255, 255, 255, 0.03)",
+                    bgcolor: DARK.chart,
                     bordercolor: DARK.line,
                     borderwidth: 1,
                 },
@@ -1080,7 +1082,7 @@ export default {
                     text: event[1].toLowerCase(),
                     showarrow: true,
                     arrowwidth: 1,
-                    arrowcolor: "#5c6375",
+                    arrowcolor: "#858483",
                     ay: i,
                     ax: 0,
                 });
@@ -1167,7 +1169,7 @@ export default {
                     text: change[1] + "->" + change[2].toFixed(4),
                     showarrow: true,
                     arrowwidth: 1,
-                    arrowcolor: "#5c6375",
+                    arrowcolor: "#858483",
                     ay: i,
                     ax: 0,
                 });

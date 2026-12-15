@@ -3,13 +3,13 @@
         <!-- HEADER -->
         <header class="brand">
             <a class="brand-home" href="./" title="UAV Log Viewer">
-                <svg class="logo" viewBox="0 0 512 512" aria-hidden="true">
-                    <g transform="translate(256 258)">
-                        <path d="M160-145-170 0-28 40Z" fill="#5ee7ff" />
-                        <path d="M160-145-28 40 30 160Z" fill="#ec4899" />
-                        <path d="M-28 40 30 160-62 104Z" fill="#8b5cf6" />
-                    </g>
-                </svg>
+                <img
+                    class="logo"
+                    src="@/assets/images/titan-dynamics-logo.png"
+                    alt="Titan Dynamics"
+                    width="122"
+                    height="22"
+                />
                 <h1 class="title">UAV Log Viewer</h1>
             </a>
             <span v-if="state.file && state.logType" class="log-badge">{{
@@ -308,32 +308,34 @@ export default {
 .brand-home {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     min-width: 0;
 }
 
 .logo {
-    width: 26px;
-    height: 26px;
     flex: none;
-    filter: drop-shadow(0 4px 12px rgb(139 92 246 / 45%));
+    width: auto;
+    height: 22px;
 }
 
 .title {
     margin: 0;
+    padding-left: 9px;
     overflow: hidden;
-    font-size: 15px;
-    font-weight: 650;
-    letter-spacing: -0.01em;
+    border-left: 1px solid var(--line-2);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 22px;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
 
 .log-badge {
-    margin-left: 6px;
+    margin-left: 2px;
     padding: 4px 6px;
     border-radius: 6px;
-    background: rgb(94 231 255 / 12%);
+    background: rgb(var(--accent-rgb) / 12%);
     color: var(--accent);
     font: 10px/1 var(--mono);
     letter-spacing: 0.04em;
@@ -385,8 +387,10 @@ export default {
 .tabholder {
     display: flex;
     gap: 2px;
+    margin-top: 10px;
     padding: 6px;
-    border-bottom: 1px solid var(--line);
+    border-block: 1px solid var(--line);
+    background: #000;
 }
 
 .tabholder button {
@@ -417,7 +421,7 @@ export default {
 }
 
 .tabholder button.selected {
-    background: rgb(255 255 255 / 8%);
+    background: var(--fill);
     color: var(--text);
 }
 
@@ -508,8 +512,8 @@ export default {
 }
 
 .tile:has(input:checked) {
-    border-color: rgb(94 231 255 / 45%);
-    background: rgb(94 231 255 / 8%);
+    border-color: rgb(var(--accent-rgb) / 45%);
+    background: rgb(var(--accent-rgb) / 8%);
     color: var(--text);
 }
 
@@ -518,7 +522,7 @@ export default {
 }
 
 .tile:has(input:focus-visible) {
-    box-shadow: 0 0 0 3px rgb(94 231 255 / 25%);
+    box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 25%);
 }
 
 .actions {
@@ -533,9 +537,9 @@ export default {
 }
 
 .actions .recording {
-    border-color: rgb(236 72 153 / 45%);
-    background: rgb(236 72 153 / 16%);
-    color: #ff9fcf;
+    border-color: rgb(var(--danger-rgb) / 45%);
+    background: rgb(var(--danger-rgb) / 16%);
+    color: var(--danger);
 }
 
 .files-list {

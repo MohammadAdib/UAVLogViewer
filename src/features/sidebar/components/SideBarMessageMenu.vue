@@ -471,7 +471,7 @@ export default {
 }
 
 #filterbox:focus {
-    border-color: rgb(94 231 255 / 40%);
+    border-color: rgb(var(--accent-rgb) / 40%);
 }
 
 li.input-li:hover {
@@ -485,7 +485,7 @@ li.input-li:hover {
 
 /* the trash of a plotted field */
 .remove-icon {
-    color: #ff8fb8;
+    color: var(--danger);
 }
 
 /* Baseline margin for standalone carets (Plot Individual Field); overridden in flex/grid rows */

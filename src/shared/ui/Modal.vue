@@ -16,14 +16,14 @@
                     <div class="modal-footer">
                         <button
                             type="button"
-                            class="ui-btn"
+                            class="ui-btn quiet"
                             @click="$emit('cancel')"
                         >
                             Cancel
                         </button>
                         <button
                             type="button"
-                            class="ui-btn primary"
+                            class="ui-btn"
                             @click="$emit('ok')"
                         >
                             OK

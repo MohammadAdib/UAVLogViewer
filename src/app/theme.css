@@ -1,26 +1,44 @@
-/* The app's dark theme, the same as 3DViewer's and VidBandit's: glass panels over a dark stage,
-   one cyan → violet → pink accent, the system font. Components read these variables; the rules
-   below are the shared controls (docs/ui-standard.md). Imported after Bootstrap, so it wins. */
+/* The app's dark theme: TitanPlanner's "Titan Dynamics" theme (TitanDynamics.mpsystheme), warm
+   greys with orange buttons. The names after the values are that file's. Components read these
+   variables; the rules below are the shared controls (docs/ui-standard.md). Imported after
+   Bootstrap, so it wins. */
 
 :root {
-    --bg: #0a0b10;
-    --bg-a: #2a2f3d;
-    --bg-b: #0b0c11;
-    --glass: rgb(18 20 28 / 72%);
-    --glass-strong: rgb(14 16 22 / 90%);
-    --line: rgb(255 255 255 / 8%);
-    --line-2: rgb(255 255 255 / 14%);
-    --fill: rgb(255 255 255 / 4%);
-    --fill-hover: rgb(255 255 255 / 9%);
-    --well: rgb(0 0 0 / 25%);
-    --text: #e8ebf2;
-    --muted: #8d94a6;
-    --dim: #5c6375;
-    --accent: #5ee7ff;
-    --accent-2: #8b5cf6;
-    --accent-3: #ec4899;
-    --accent-ink: #061016;
-    --grad: linear-gradient(120deg, #5ee7ff, #8b5cf6 55%, #ec4899);
+    --bg: #121314;
+    --bg-a: #1a1b1c;
+    --bg-b: #0c0c0d;
+    --glass: rgb(30 31 32 / 90%); /* BGColor #1e1f20 */
+    --glass-strong: rgb(30 31 32 / 97%);
+    --line: rgb(255 255 255 / 10%);
+    --line-2: rgb(255 255 255 / 20%);
+    --fill: #38393a; /* ControlBGColor */
+    --fill-hover: #4b4c4d;
+    --well: #434445; /* BGColorTextBox */
+    --plot-pane: #373738; /* ZedGraphPaneFill */
+    --text: #fff; /* TextColor */
+    --muted: #c4c3c2;
+    --dim: #a09f9e;
+    --accent: #ff911b; /* ButBG */
+    --accent-rgb: 255 145 27;
+    --accent-2: #e47516; /* ProgressBarColorTop */
+    --accent-3: #ffb868; /* ButBGBot */
+    --accent-dark: #834514; /* BannerColor1 */
+    --accent-ink: #522507; /* ButtonTextColor */
+    --danger: #ff7a6e;
+    --danger-rgb: 255 122 110;
+
+    /* buttons: ButBG to ButBGBot, under ColorMouseOver or ColorMouseDown */
+    --btn: linear-gradient(#ff911b, #ffb868);
+    --btn-hover:
+        linear-gradient(rgb(228 117 22 / 29%), rgb(228 117 22 / 29%)),
+        var(--btn);
+    --btn-active:
+        linear-gradient(rgb(195 101 22 / 29%), rgb(195 101 22 / 29%)),
+        var(--btn);
+
+    /* BannerColor1 to BannerColor2 */
+    --banner: linear-gradient(120deg, #834514, #ff911b);
+    --scroll: #5f6061;
     --radius: 14px;
     --radius-ctl: 10px;
     --gap: 12px;
@@ -43,9 +61,9 @@
     --bs-emphasis-color: #fff;
     --bs-secondary-color: var(--muted);
     --bs-border-color: var(--line-2);
-    --bs-link-color-rgb: 232, 235, 242;
+    --bs-link-color-rgb: 255, 255, 255;
     --bs-link-hover-color-rgb: 255, 255, 255;
-    --bs-danger: #f472b6;
+    --bs-danger: var(--danger);
 }
 
 html,
@@ -97,13 +115,13 @@ kbd {
 }
 
 ::selection {
-    background: rgb(94 231 255 / 30%);
+    background: rgb(var(--accent-rgb) / 30%);
 }
 
 /* thin dark scrollbars everywhere */
 * {
     scrollbar-width: thin;
-    scrollbar-color: #333846 transparent;
+    scrollbar-color: var(--scroll) transparent;
 }
 
 /* ------------------------------------------------------------------ surfaces */
@@ -130,9 +148,10 @@ kbd {
     height: 34px;
     padding: 0 12px;
     border-radius: var(--radius-ctl);
-    border: 1px solid var(--line);
-    background: var(--fill);
-    color: var(--text);
+    border: 0;
+    background: var(--btn);
+    color: var(--accent-ink);
+    font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
     transition:
@@ -143,23 +162,37 @@ kbd {
 }
 
 .ui-btn:hover {
-    background: var(--fill-hover);
-    border-color: var(--line-2);
-    color: #fff;
+    background: var(--btn-hover);
+    color: var(--accent-ink);
 }
 
 .ui-btn:active {
+    background: var(--btn-active);
     transform: scale(0.97);
 }
 
 .ui-btn:focus-visible {
     outline: none;
-    border-color: rgb(94 231 255 / 60%);
-    box-shadow: 0 0 0 3px rgb(94 231 255 / 18%);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 40%);
 }
 
 .ui-btn i {
     margin: 0;
+}
+
+/* grey: icon buttons, and the lesser one of two buttons */
+.ui-btn.icon,
+.ui-btn.quiet {
+    border: 1px solid var(--line);
+    background: var(--fill);
+    color: var(--text);
+}
+
+.ui-btn.icon:hover,
+.ui-btn.quiet:hover {
+    border-color: var(--line-2);
+    background: var(--fill-hover);
 }
 
 .ui-btn.icon {
@@ -185,20 +218,10 @@ kbd {
     border-color: transparent;
 }
 
-.ui-btn.primary {
-    color: #fff;
-    border: 0;
-    background: var(--grad);
-    box-shadow: 0 6px 24px -6px rgb(139 92 246 / 60%);
-}
-
-.ui-btn.primary:hover {
-    filter: brightness(1.1);
-}
-
 .ui-btn.ghost {
+    border: 1px solid transparent;
     background: transparent;
-    border-color: transparent;
+    color: var(--text);
 }
 
 .ui-btn.ghost:hover {
@@ -253,25 +276,25 @@ kbd {
 
 .ui-input:focus,
 .ui-select:focus {
-    border-color: rgb(94 231 255 / 40%);
+    border-color: rgb(var(--accent-rgb) / 40%);
 }
 
 .ui-select {
     padding-right: 28px;
     appearance: none;
     cursor: pointer;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238d94a6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c4c3c2' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 8px center;
     background-size: 14px 14px;
 }
 
 .ui-select option {
-    background: #14161f;
+    background: var(--fill);
     color: var(--text);
 }
 
-/* sliders: a cyan fill up to the thumb (--p, set by the component) */
+/* sliders: an orange fill up to the thumb (--p, set by the component) */
 input[type="range"].ui-range {
     appearance: none;
     width: 100%;
@@ -287,7 +310,7 @@ input[type="range"].ui-range::-webkit-slider-runnable-track {
     background: linear-gradient(
         90deg,
         var(--accent) var(--p, 50%),
-        rgb(255 255 255 / 10%) var(--p, 50%)
+        rgb(255 255 255 / 18%) var(--p, 50%)
     );
 }
 
@@ -297,7 +320,7 @@ input[type="range"].ui-range::-moz-range-track {
     background: linear-gradient(
         90deg,
         var(--accent) var(--p, 50%),
-        rgb(255 255 255 / 10%) var(--p, 50%)
+        rgb(255 255 255 / 18%) var(--p, 50%)
     );
 }
 
@@ -309,7 +332,7 @@ input[type="range"].ui-range::-webkit-slider-thumb {
     border-radius: 50%;
     background: #fff;
     box-shadow:
-        0 0 0 4px rgb(94 231 255 / 18%),
+        0 0 0 4px rgb(var(--accent-rgb) / 18%),
         0 2px 6px rgb(0 0 0 / 50%);
     transition: transform 0.1s;
 }
@@ -320,7 +343,7 @@ input[type="range"].ui-range::-moz-range-thumb {
     border: 0;
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 0 0 4px rgb(94 231 255 / 18%);
+    box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 18%);
 }
 
 input[type="range"].ui-range:active::-webkit-slider-thumb {
@@ -352,7 +375,7 @@ input[type="range"].ui-range:active::-webkit-slider-thumb {
     inset: 0;
     margin: 0;
     border-radius: 99px;
-    background: rgb(255 255 255 / 12%);
+    background: rgb(255 255 255 / 20%);
     pointer-events: none;
     transition: background 0.2s;
 }
@@ -378,7 +401,7 @@ input[type="range"].ui-range:active::-webkit-slider-thumb {
 }
 
 .ui-switch input:focus-visible + i {
-    box-shadow: 0 0 0 3px rgb(94 231 255 / 25%);
+    box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 25%);
 }
 
 /* section headings inside panels */
@@ -405,7 +428,7 @@ input[type="range"].ui-range:active::-webkit-slider-thumb {
     height: 100%;
     margin: 0;
     border-radius: 6px;
-    background: var(--grad);
+    background: linear-gradient(var(--accent-2), var(--accent));
     transition: width 0.25s;
 }
 
@@ -447,12 +470,6 @@ input[type="range"].ui-range:active::-webkit-slider-thumb {
     from {
         opacity: 0;
         transform: translateY(-4px) scale(0.98);
-    }
-}
-
-@keyframes hue {
-    to {
-        filter: hue-rotate(360deg);
     }
 }
 
@@ -520,7 +537,7 @@ input[type="range"].ui-range:active::-webkit-slider-thumb {
 }
 
 .form-control:focus {
-    border-color: rgb(94 231 255 / 40%);
+    border-color: rgb(var(--accent-rgb) / 40%);
     background: var(--well);
     color: var(--text);
     box-shadow: none;
@@ -529,9 +546,9 @@ input[type="range"].ui-range:active::-webkit-slider-thumb {
 /* ------------------------------------------------------------------ plots (Plotly.vue) */
 
 /* Plotly paints the chosen and the hovered event button #f4faff, which is white on the dark
-   plots: a cyan tint instead */
+   plots: an orange tint instead */
 .updatemenu-item-rect[style*="rgb(244, 250, 255)"] {
-    fill: rgb(94 231 255 / 16%) !important;
+    fill: rgb(var(--accent-rgb) / 30%) !important;
 }
 
 .js-plotly-plot .plotly .modebar-btn:hover {

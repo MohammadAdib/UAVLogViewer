@@ -66,8 +66,8 @@ const pwa = VitePWA({
         short_name: "UAV Logs",
         description:
             "Plot and replay ArduPilot .bin, MAVLink .tlog and DJI logs in 3D. Nothing is uploaded.",
-        theme_color: "#0a0b10",
-        background_color: "#0a0b10",
+        theme_color: "#121314",
+        background_color: "#121314",
         display: "standalone",
         display_override: ["window-controls-overlay", "standalone"],
         start_url: "./",

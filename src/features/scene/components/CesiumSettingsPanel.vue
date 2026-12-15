@@ -399,7 +399,7 @@ export default {
     text-align: right;
 }
 
-.ui-btn.sm i {
+.ui-btn.sm.icon i {
     color: var(--accent);
 }
 
@@ -415,7 +415,7 @@ export default {
 
 .model-error {
     margin: 0;
-    color: #ff8fb8;
+    color: var(--danger);
     font-size: 12px;
 }
 

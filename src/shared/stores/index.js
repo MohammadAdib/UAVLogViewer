@@ -79,8 +79,8 @@ export const store = reactive({
     allAxis: [0, 1, 2, 3, 4, 5],
     // the plot series colours, bright enough for the dark plots (theme.css)
     allColors: [
+        "#ff911b",
         "#5ee7ff",
-        "#fb923c",
         "#4ade80",
         "#f472b6",
         "#a78bfa",

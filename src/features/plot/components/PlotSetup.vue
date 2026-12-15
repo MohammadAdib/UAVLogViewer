@@ -296,7 +296,7 @@ li.plotsetup .expression-editor {
 }
 
 .nickname-input:focus {
-    border-color: rgb(94 231 255 / 40%);
+    border-color: rgb(var(--accent-rgb) / 40%);
     background: var(--well);
 }
 
@@ -320,8 +320,8 @@ li.plotsetup .remove-button {
 }
 
 li.plotsetup .remove-button:hover {
-    background: rgb(236 72 153 / 14%);
-    color: #ff8fb8;
+    background: rgb(var(--danger-rgb) / 14%);
+    color: var(--danger);
 }
 
 li.plotsetup .remove-button i {
@@ -356,7 +356,7 @@ li.plotsetup .remove-button i {
 }
 
 .axis-toggle:focus-visible {
-    border-color: rgb(94 231 255 / 60%);
+    border-color: rgb(var(--accent-rgb) / 60%);
     outline: none;
 }
 
@@ -382,10 +382,10 @@ li.plotsetup .remove-button i {
     gap: 7px;
     height: 32px;
     padding: 0 12px;
-    border: 1px solid var(--line);
+    border: 0;
     border-radius: var(--radius-ctl);
-    background: var(--fill);
-    color: var(--text);
+    background: var(--btn);
+    color: var(--accent-ink);
     font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
@@ -401,25 +401,24 @@ li.plotsetup .remove-button i {
 
 .add-expression:hover,
 .save-preset:hover {
-    border-color: var(--line-2);
-    background: var(--fill-hover);
+    background: var(--btn-hover);
 }
 
 .add-expression:active,
 .save-preset:active {
+    background: var(--btn-active);
     transform: scale(0.97);
 }
 
 .add-expression:focus-visible,
 .save-preset:focus-visible {
-    border-color: rgb(94 231 255 / 60%);
+    box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 40%);
     outline: none;
 }
 
 .add-expression i,
 .save-preset i {
     margin: 0;
-    color: var(--accent);
 }
 
 .expand--open {

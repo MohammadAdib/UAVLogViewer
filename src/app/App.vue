@@ -5,11 +5,7 @@
         <div class="toasts">
             <div v-if="updateReady" class="toast-note glass glass-strong">
                 <span>A new version is ready.</span>
-                <button
-                    type="button"
-                    class="ui-btn sm primary"
-                    @click="updateSW(true)"
-                >
+                <button type="button" class="ui-btn sm" @click="updateSW(true)">
                     Reload
                 </button>
                 <button
