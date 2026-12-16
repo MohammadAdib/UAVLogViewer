@@ -66,6 +66,7 @@
 import { store } from "@/shared/stores/index.js";
 import { useWidget, widgetProps } from "@/features/widgets/core/useWidget.js";
 import { downloadData } from "@/shared/lib/download.js";
+import { paramFileContent, paramFileName } from "@/shared/lib/paramFile.js";
 
 export default {
     name: "ParamViewer",
@@ -131,47 +132,10 @@ export default {
             });
         },
         saveParametersToFile() {
-            let parameterNameMaxSize = 0;
-
-            // Sort parameters alphabetically
-            // We take advantage of sort to also calculate the parameter name maximum size
-            const parameters = Object.entries(
-                this.state.params?.values ?? {},
-            ).sort((first, second) => {
-                parameterNameMaxSize = Math.max(
-                    parameterNameMaxSize,
-                    first[0].length,
-                );
-                parameterNameMaxSize = Math.max(
-                    parameterNameMaxSize,
-                    second[0].length,
-                );
-
-                if (first[0] < second[0]) {
-                    return -1;
-                }
-                if (first[0] > second[0]) {
-                    return 1;
-                }
-                return 0;
-            });
-
-            let content = "";
-
-            content += `# Parameters extracted from file ${this.state.file}\n`;
-            content += `# Date: ${new Date()}\n`;
-
-            const fileName = `${this.state.file}.params`;
-
-            for (const param of parameters) {
-                // Calculate space between name and value to make it pretty
-                const space = new Array(
-                    parameterNameMaxSize - param[0].length + 2,
-                ).join(" ");
-                content += `${param[0]}${space}${param[1]}\n`;
-            }
-
-            downloadData(content, `${fileName}.txt`, "text/plain");
+            downloadData(
+                paramFileContent(this.state.params?.values ?? {}),
+                paramFileName(this.state.file),
+            );
         },
         printParam(param) {
             // prints number with just enough decimal places, up to 3, ommiting trailing zeroes
