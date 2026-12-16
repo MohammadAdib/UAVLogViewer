@@ -49,6 +49,8 @@ export const store = reactive({
     textMessages: [],
     namedFloats: [],
     metadata: null,
+    // { airTime, distance, maxFromHome } of the whole log (shared/lib/flightStats.js)
+    flightStats: null,
     // cesium menu:
     modelScale: 1.0,
     // the vehicle model uploaded in the 3D settings, { name, url } (features/scene/lib/vehicleModel.js)
@@ -138,6 +140,7 @@ export function resetLogState() {
         textMessages: [],
         namedFloats: [],
         metadata: null,
+        flightStats: null,
         params: undefined,
         defaultParams: {},
         trajectorySource: "",

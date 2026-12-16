@@ -40,6 +40,10 @@ onMessage(async function (event) {
                 "EV",
                 "XKF4",
                 "FNCE",
+                // the throttle, for the flight's time in the air (extractFlightSeries)
+                "CTUN",
+                "QTUN",
+                "THR",
             ]);
         }
     } else if (event.data.action === "loadType") {

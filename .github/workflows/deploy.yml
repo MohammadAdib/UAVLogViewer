@@ -1,6 +1,6 @@
 name: Deploy to GitHub Pages
 
-# https://mohammadadib.github.io/UAVLogViewer/, from every push to main
+# https://titan-dynamics.github.io/UAVLogViewer/, from every push to main
 on:
     push:
         branches: [main]

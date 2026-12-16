@@ -118,6 +118,64 @@ function trajectoryFrom(gpsData, toDegrees) {
         : null;
 }
 
+// [time, armed] at each change; empty when the log doesn't say, as a log that only runs while armed
+// and was cut off. Plane's STAT says it all along, the ARMED and DISARMED events when it changes.
+function armedChanges(messages) {
+    const { EV, STAT, PARM } = messages;
+    const states = [];
+    if (EV?.Id?.some((id) => id === 10 || id === 11)) {
+        for (const i in EV.time_boot_ms) {
+            if (EV.Id[i] === 10 || EV.Id[i] === 11) {
+                states.push([EV.time_boot_ms[i], EV.Id[i] === 10]);
+            }
+        }
+        if (!states[0][1]) {
+            // disarmed first: the log started armed
+            states.unshift([-Infinity, true]);
+        }
+    } else if (STAT?.Armed) {
+        for (const i in STAT.time_boot_ms) {
+            states.push([STAT.time_boot_ms[i], STAT.Armed[i] === 1]);
+        }
+    } else if (PARM?.Value?.[PARM.Name.indexOf("LOG_DISARMED")] > 0) {
+        // it also logs while disarmed, and never said it was armed
+        states.push([-Infinity, false]);
+    }
+    return states.filter(
+        ([, armed], i) => i === 0 || armed !== states[i - 1][1],
+    );
+}
+
+// The first GPS with a 3D fix: its ground speed (m/s) while it has one
+function gpsSpeed(messages) {
+    for (const name of ["GPS", "GPS[0]", "GPS[1]"]) {
+        const gps = messages[name];
+        const fixes = Array.from(gps?.Spd ?? [], (_, i) => i).filter(
+            (i) => !gps.Status || gps.Status[i] >= 3,
+        );
+        if (fixes.length > 0) {
+            return {
+                times: fixes.map((i) => gps.time_boot_ms[i]),
+                values: fixes.map((i) => gps.Spd[i]),
+            };
+        }
+    }
+    return null;
+}
+
+// A message's throttle output in percent. Plane and Rover log percent, the others 0 to 1.
+function throttlePercent(message, field) {
+    const values = message?.[field];
+    if (!values) {
+        return null;
+    }
+    const scale = values.some((value) => value > 1) ? 1 : 100;
+    return {
+        times: message.time_boot_ms,
+        values: values.map((value) => value * scale),
+    };
+}
+
 // Lat/Lng in degrees, or in degrees * 1e7
 function fenceVertex(fnce, i) {
     const scale = Math.abs(fnce.Lat[i]) > 180 ? 10e6 : 1;
@@ -432,6 +490,20 @@ export class DataflashDataExtractor {
             }
         }
         return ret;
+    }
+
+    // What flightStats() counts from: armed changes, ground speed (m/s) and throttle (%). QTUN is
+    // the lift motors of a quadplane, whose CTUN has the forward one.
+    static extractFlightSeries(messages) {
+        return {
+            armed: armedChanges(messages),
+            speed: gpsSpeed(messages),
+            throttle: [
+                throttlePercent(messages.CTUN, "ThO"),
+                throttlePercent(messages.QTUN, "ThO"),
+                throttlePercent(messages.THR, "ThrOut"),
+            ].filter((series) => series !== null),
+        };
     }
 
     static extractNamedValueFloatNames(_messages) {

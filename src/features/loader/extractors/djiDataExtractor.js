@@ -130,6 +130,30 @@ export class DjiDataExtractor {
         return ret;
     }
 
+    // What flightStats() counts from. The drone says whether its motors run (armed) and whether it
+    // is on the ground: full throttle stands for being off it.
+    static extractFlightSeries({ OSD: osd }) {
+        if (!osd) {
+            return { armed: [], speed: null, throttle: [] };
+        }
+        const times = osd.time_boot_ms;
+        return {
+            armed: times
+                .map((time, i) => [time, osd.isMotorOn[i]])
+                .filter(([, on], i) => i === 0 || on !== osd.isMotorOn[i - 1]),
+            speed: {
+                times,
+                values: osd.xSpeed.map((x, i) => Math.hypot(x, osd.ySpeed[i])),
+            },
+            throttle: [
+                {
+                    times,
+                    values: osd.isOnGround.map((ground) => (ground ? 0 : 100)),
+                },
+            ],
+        };
+    }
+
     static extractNamedValueFloatNames(_messages) {
         // this mechanism is not used for dataflash logs
         return [];

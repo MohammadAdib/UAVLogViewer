@@ -174,6 +174,8 @@ export class MavlinkParser {
             "AHRS2",
             "AHRS3",
             "NAMED_VALUE_FLOAT",
+            // ground speed and throttle, for the flight's totals (extractFlightSeries)
+            "VFR_HUD",
         ];
         for (const i in preparseList) {
             this.mavlinkParser.parseType(preparseList[i]);

@@ -32,6 +32,7 @@
                 <i class="fa-regular fa-file-lines"></i>
                 <span>{{ state.file }}</span>
             </div>
+            <FlightStats v-if="state.flightStats" />
             <!-- the tabs come with a log: before, the panel only holds the file manager -->
             <nav
                 v-if="
@@ -214,10 +215,11 @@ import { store } from "@/shared/stores/index.js";
 import { downloadData } from "@/shared/lib/download.js";
 import PlotSetup from "@/features/plot/components/PlotSetup.vue";
 import Collapse from "@/shared/ui/Collapse.vue";
+import FlightStats from "./FlightStats.vue";
 
 export default {
     name: "Sidebar",
-    components: { PlotSetup, MessageMenu, Dropzone, Collapse },
+    components: { PlotSetup, MessageMenu, Dropzone, Collapse, FlightStats },
     data() {
         return {
             selected: "home",

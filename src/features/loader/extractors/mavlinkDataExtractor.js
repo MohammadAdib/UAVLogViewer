@@ -219,6 +219,32 @@ export class MavlinkDataExtractor {
         return ret;
     }
 
+    // What flightStats() counts from: armed changes, ground speed (m/s) and throttle (%)
+    static extractFlightSeries(messages) {
+        const { VFR_HUD: hud, GLOBAL_POSITION_INT: position } = messages;
+        let speed = null;
+        if (hud) {
+            speed = { times: hud.time_boot_ms, values: hud.groundspeed };
+        } else if (position) {
+            speed = {
+                times: position.time_boot_ms,
+                // cm/s
+                values: position.vx.map(
+                    (vx, i) => Math.hypot(vx, position.vy[i]) / 100,
+                ),
+            };
+        }
+        return {
+            armed: MavlinkDataExtractor.extractEvents(messages).map(
+                ([time, text]) => [time, text === "Armed"],
+            ),
+            speed,
+            throttle: hud
+                ? [{ times: hud.time_boot_ms, values: hud.throttle }]
+                : [],
+        };
+    }
+
     static extractDefaultParams(messages) {
         return {};
     }

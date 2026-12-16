@@ -114,6 +114,7 @@ import { DataflashDataExtractor } from "@/features/loader/extractors/dataflashDa
 import { MavlinkDataExtractor } from "@/features/loader/extractors/mavlinkDataExtractor";
 import { DjiDataExtractor } from "@/features/loader/extractors/djiDataExtractor";
 import { zoneOfFlight } from "@/shared/lib/flightTime.js";
+import { flightStats } from "@/shared/lib/flightStats.js";
 import MagFitTool from "@/features/widgets/instances/MagFitTool.vue";
 import EkfHelperTool from "@/features/widgets/instances/EkfHelperTool.vue";
 
@@ -196,6 +197,9 @@ export default {
                 this.state.processStatus = "ERROR PARSING?";
             }
             // each step deletes the messages it no longer needs, so the order matters
+            const flightSeries = this.dataExtractor.extractFlightSeries(
+                this.state.messages,
+            );
             this.extractTimeline();
             this.extractVehicleAndParams();
             if (this.state.textMessages.length === 0) {
@@ -209,6 +213,10 @@ export default {
             }
             this.extractAttitudeData();
             this.extractTrajectoryData();
+            this.state.flightStats = flightStats(
+                flightSeries,
+                this.state.currentTrajectory,
+            );
             this.extractMetadata();
             delete this.state.messages.AHR2;
             delete this.state.messages.POS;
