@@ -135,7 +135,13 @@ import ColorCoderMode from "@/features/scene/lib/colorCoderMode.js";
 import ColorCoderRange from "@/features/scene/lib/colorCoderRange.js";
 import ColorCoderPlot from "@/features/scene/lib/colorCoderPlot.js";
 import { VehicleVisibility } from "@/features/scene/lib/vehicleVisibility.js";
-import { MouseSpeed } from "@/features/scene/lib/mouseSpeed.js";
+import { MouseControls } from "@/features/scene/lib/mouseControls.js";
+import {
+    GraphicsQuality,
+    rangeBehind,
+    savedGraphics,
+    saveGraphics,
+} from "@/features/scene/lib/graphicsQuality.js";
 import { restoreVehicleModel } from "@/features/scene/lib/vehicleModel.js";
 import { logStartTime, zoneOfFlight } from "@/shared/lib/flightTime.js";
 
@@ -481,6 +487,10 @@ export default {
             this.changeCamera();
             this.updateLockButton();
         },
+        "state.graphicsQuality"(level) {
+            this.graphics?.apply(level);
+            saveGraphics(level);
+        },
         // an STL uploaded or cleared in the settings (or restored from an earlier visit)
         "state.customModel"() {
             if (this.model) {
@@ -526,7 +536,8 @@ export default {
         this.viewer = null; // Cesium viewer instance
         this.model = null; // Vehicle model
         this.vehicleVisibility = null; // lighting of the vehicle
-        this.mouseSpeed = null; // zoom and drag speed next to the vehicle
+        this.mouseControls = null; // zoom, drag and turn next to the vehicle
+        this.graphics = null; // what the Graphics slider sets
         this.hasLogTime = false;
         this.waypoints = null; // Autopilot Waypoints
         this.trajectory = null; // GPS trajectory (in degrees)
@@ -537,8 +548,9 @@ export default {
         this.flyingToVehicle = false; // set while followVehicle flies to the vehicle
         this.tornDown = false; // set when the component is destroyed (async setup checks it)
 
-        // the vehicle model uploaded on an earlier visit
+        // the vehicle model uploaded and the graphics chosen on an earlier visit
         restoreVehicleModel();
+        this.state.graphicsQuality = savedGraphics();
 
         // Link time with plot updates
         this.$eventHub.$on("hoveredTime", this.showAttitude);
@@ -558,7 +570,8 @@ export default {
         // free the WebGL context (browsers only allow a few at a time)
         if (this.viewer && !this.viewer.isDestroyed()) {
             this.vehicleVisibility?.destroy();
-            this.mouseSpeed?.destroy();
+            this.mouseControls?.destroy();
+            this.graphics?.destroy();
             this.viewer.destroy();
         }
         this.viewer = null;
@@ -568,6 +581,12 @@ export default {
         this.asyncSetup();
     },
     methods: {
+        // where the vehicle is now (undefined before it is loaded)
+        vehiclePosition() {
+            return this.model?.position?.getValue(
+                this.viewer.clock.currentTime,
+            );
+        },
         async tryTerrainProvider(url) {
             try {
                 // Cesium takes a missing layer.json for an old tileset and asks for its tiles,
@@ -619,11 +638,18 @@ export default {
                     this.trajectoryUpdateTimeout = null;
                     this.viewer.scene.globe.enableLighting = true;
                     this.vehicleVisibility = new VehicleVisibility(this.viewer);
-                    this.mouseSpeed = new MouseSpeed(this.viewer, () =>
-                        this.model?.position?.getValue(
-                            this.viewer.clock.currentTime,
+                    this.mouseControls = new MouseControls(
+                        this.viewer,
+                        this.vehiclePosition,
+                    );
+                    this.graphics = new GraphicsQuality(this.viewer, () =>
+                        rangeBehind(
+                            this.viewer.camera,
+                            this.vehiclePosition(),
+                            this.modelScale,
                         ),
                     );
+                    this.graphics.apply(this.state.graphicsQuality);
                     this.viewer.scene.postRender.addEventListener(
                         this.onFrameUpdate,
                     );
@@ -640,9 +666,6 @@ export default {
                         0.1, 0.25, 0.5, 0.75, 1, 2, 5, 10, 15,
                     ]);
                     this.viewer.scene.globe.depthTestAgainstTerrain = true;
-                    this.viewer.shadowMap.maximumDistance = 10000;
-                    this.viewer.shadowMap.softShadows = true;
-                    this.viewer.shadowMap.size = 4096;
                     this.viewer.animation.viewModel.timeFormatter = (date) => {
                         const isoString = JulianDate.toIso8601(date);
                         let dateTime = DateTime.fromISO(isoString);

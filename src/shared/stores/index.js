@@ -53,6 +53,8 @@ export const store = reactive({
     modelScale: 1.0,
     // the vehicle model uploaded in the 3D settings, { name, url } (features/scene/lib/vehicleModel.js)
     customModel: null,
+    // the step of the Graphics slider (GRAPHICS_LEVELS in features/scene/lib/graphicsQuality.js)
+    graphicsQuality: 2,
     heightOffset: 0.0,
     showClickableTrajectory: false,
     showTrajectory: true,

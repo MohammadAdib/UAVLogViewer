@@ -2,7 +2,7 @@
 // IndexedDB so that it stays across visits, and shown through store.customModel ({ name, url }, a
 // blob URL CesiumViewer draws instead of the built-in model; null for the built-in one).
 import { store } from "@/shared/stores/index.js";
-import { stlToGlb } from "./stlToGlb.js";
+import { smoothGlb, stlToGlb } from "./stlToGlb.js";
 
 const DB = "uav-log-viewer";
 const MODELS = "models";
@@ -48,6 +48,15 @@ function show(record) {
         : null;
 }
 
+// for later visits, when the browser allows it: the model shows for this visit otherwise
+async function save(record) {
+    try {
+        await withModels("readwrite", (models) => models.put(record, KEY));
+    } catch (e) {
+        console.warn("could not save the vehicle model:", e);
+    }
+}
+
 // the model saved on an earlier visit, if there is one
 export async function restoreVehicleModel() {
     if (store.customModel) {
@@ -58,6 +67,12 @@ export async function restoreVehicleModel() {
             models.get(KEY),
         );
         if (record) {
+            // saved by a version that gave every triangle one normal
+            if (!record.smooth) {
+                record.glb = smoothGlb(record.glb);
+                record.smooth = true;
+                await save(record);
+            }
             show(record);
         }
     } catch (e) {
@@ -65,15 +80,14 @@ export async function restoreVehicleModel() {
     }
 }
 
-// Converts and shows an STL file; throws when it isn't one. Saved for later visits when the
-// browser allows it (it still shows for this visit otherwise).
+// Converts, saves and shows an STL file; throws when it isn't one
 export async function setVehicleModel(file) {
-    const record = { name: file.name, glb: stlToGlb(await file.arrayBuffer()) };
-    try {
-        await withModels("readwrite", (models) => models.put(record, KEY));
-    } catch (e) {
-        console.warn("could not save the vehicle model:", e);
-    }
+    const record = {
+        name: file.name,
+        glb: stlToGlb(await file.arrayBuffer()),
+        smooth: true,
+    };
+    await save(record);
     show(record);
 }
 

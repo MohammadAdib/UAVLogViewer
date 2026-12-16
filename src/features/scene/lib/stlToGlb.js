@@ -88,34 +88,91 @@ function bounds(v) {
     return { min, max };
 }
 
-// one normal per triangle (flat shading), from its winding; STL's stored normals are often wrong
+// Edges up to this angle (cosine of 40°) are part of a curved surface; sharper ones stay edges
+const CREASE = 0.766;
+// Steps along the longest side when vertices are compared: three of them make one exact number
+const WELD_STEPS = 2 ** 17 - 1;
+
+// each triangle's normal from its winding (STL's stored normals are often wrong), as long as twice
+// its area, so that large triangles count more than the slivers along an edge
 function faceNormals(v) {
-    const n = new Float32Array(v.length);
-    for (let i = 0; i < v.length; i += 9) {
+    const n = new Float64Array(v.length / 3);
+    for (let i = 0, t = 0; i < v.length; i += 9, t += 3) {
         const ax = v[i + 3] - v[i];
         const ay = v[i + 4] - v[i + 1];
         const az = v[i + 5] - v[i + 2];
         const bx = v[i + 6] - v[i];
         const by = v[i + 7] - v[i + 1];
         const bz = v[i + 8] - v[i + 2];
-        let x = ay * bz - az * by;
-        let y = az * bx - ax * bz;
-        let z = ax * by - ay * bx;
-        const length = Math.hypot(x, y, z);
-        if (length > 0) {
-            x /= length;
-            y /= length;
-            z /= length;
-        } else {
-            [x, y, z] = [0, 1, 0];
-        }
-        for (let k = 0; k < 9; k += 3) {
-            n[i + k] = x;
-            n[i + k + 1] = y;
-            n[i + k + 2] = z;
-        }
+        n[t] = ay * bz - az * by;
+        n[t + 1] = az * bx - ax * bz;
+        n[t + 2] = ax * by - ay * bx;
     }
     return n;
+}
+
+// The corners at the same place, as rings: next[corner] is another corner there, until it comes
+// back to the first. An STL repeats a vertex for each of its triangles.
+function cornerRings(v) {
+    const { min, max } = bounds(v);
+    const size = Math.max(...max.map((value, k) => value - min[k])) || 1;
+    const step = (value, k) =>
+        Math.round(((value - min[k]) / size) * WELD_STEPS);
+    const next = new Uint32Array(v.length / 3);
+    const last = new Map();
+    for (let c = 0; c < next.length; c++) {
+        const key =
+            (step(v[c * 3], 0) * 2 ** 17 + step(v[c * 3 + 1], 1)) * 2 ** 17 +
+            step(v[c * 3 + 2], 2);
+        const other = last.get(key);
+        next[c] = other === undefined ? c : next[other];
+        if (other !== undefined) {
+            next[other] = c;
+        }
+        last.set(key, c);
+    }
+    return next;
+}
+
+function normalize(out, at, x, y, z) {
+    const length = Math.hypot(x, y, z);
+    // a triangle without an area has no normal: any will do
+    out[at] = length > 0 ? x / length : 0;
+    out[at + 1] = length > 0 ? y / length : 1;
+    out[at + 2] = length > 0 ? z / length : 0;
+}
+
+// One normal per corner, the average of the triangles that meet there at less than the crease
+// angle: curved surfaces are shaded smoothly, edges stay sharp. With one normal per triangle a wing
+// shows its facets, and Cesium's outline, which grows the model along its normals, has gaps.
+function smoothNormals(v) {
+    const faces = faceNormals(v);
+    const units = new Float64Array(faces.length);
+    for (let t = 0; t < faces.length; t += 3) {
+        normalize(units, t, faces[t], faces[t + 1], faces[t + 2]);
+    }
+    const next = cornerRings(v);
+    const out = new Float32Array(v.length);
+    for (let c = 0; c < next.length; c++) {
+        const own = Math.floor(c / 3) * 3;
+        let x = faces[own];
+        let y = faces[own + 1];
+        let z = faces[own + 2];
+        for (let other = next[c]; other !== c; other = next[other]) {
+            const t = Math.floor(other / 3) * 3;
+            const cosine =
+                units[own] * units[t] +
+                units[own + 1] * units[t + 1] +
+                units[own + 2] * units[t + 2];
+            if (cosine > CREASE) {
+                x += faces[t];
+                y += faces[t + 1];
+                z += faces[t + 2];
+            }
+        }
+        normalize(out, c * 3, x, y, z);
+    }
+    return out;
 }
 
 const pad4 = (length) => (length + 3) & ~3;
@@ -157,7 +214,7 @@ export function stlToGlb(buffer, { span = 10 } = {}) {
             positions[i + k] = (positions[i + k] - centre[k]) * scale;
         }
     }
-    const normals = faceNormals(positions);
+    const normals = smoothNormals(positions);
     const box = bounds(positions);
     const bin = new Uint8Array(positions.byteLength + normals.byteLength);
     bin.set(new Uint8Array(positions.buffer), 0);
@@ -214,4 +271,21 @@ export function stlToGlb(buffer, { span = 10 } = {}) {
         ],
     };
     return glb(json, bin.buffer);
+}
+
+// A glb written by stlToGlb before it smoothed the normals, with them smoothed
+export function smoothGlb(buffer) {
+    const out = buffer.slice(0);
+    const view = new DataView(out);
+    const jsonLength = view.getUint32(12, true);
+    const json = JSON.parse(
+        new TextDecoder().decode(new Uint8Array(out, 20, jsonLength)),
+    );
+    const binAt = 20 + jsonLength + 8;
+    const [positions, normals] = json.bufferViews.map(
+        ({ byteOffset, byteLength }) =>
+            new Float32Array(out, binAt + byteOffset, byteLength / 4),
+    );
+    normals.set(smoothNormals(positions));
+    return out;
 }

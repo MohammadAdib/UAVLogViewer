@@ -35,6 +35,35 @@
                 </label>
             </section>
             <section class="group">
+                <h4 class="ui-heading">Graphics</h4>
+                <div class="set-row stack">
+                    <div class="control-row">
+                        <label for="settings-graphics" class="grow"
+                            ><i class="fa-solid fa-sun"></i> Quality</label
+                        >
+                        <span class="level-name">{{ graphics.name }}</span>
+                    </div>
+                    <input
+                        id="settings-graphics"
+                        v-model.number="state.graphicsQuality"
+                        class="ui-range"
+                        :style="{
+                            '--p': percent(
+                                state.graphicsQuality,
+                                0,
+                                lastGraphics,
+                            ),
+                        }"
+                        :aria-valuetext="graphics.name"
+                        type="range"
+                        min="0"
+                        :max="lastGraphics"
+                        step="1"
+                    />
+                    <p class="hint">{{ graphics.hint }}</p>
+                </div>
+            </section>
+            <section class="group">
                 <h4 class="ui-heading">Vehicle</h4>
                 <!-- an STL in place of the built-in model, kept for later visits -->
                 <div class="set-row stack">
@@ -225,6 +254,7 @@
 
 <script>
 import { store } from "@/shared/stores/index.js";
+import { GRAPHICS_LEVELS } from "@/features/scene/lib/graphicsQuality.js";
 import {
     clearVehicleModel,
     setVehicleModel,
@@ -238,9 +268,13 @@ export default {
             state: store,
             modelBusy: false,
             modelError: "",
+            lastGraphics: GRAPHICS_LEVELS.length - 1,
         };
     },
     computed: {
+        graphics() {
+            return GRAPHICS_LEVELS[this.state.graphicsQuality];
+        },
         modelName() {
             return this.state.customModel?.name ?? "Default";
         },
@@ -378,6 +412,20 @@ export default {
     display: flex;
     align-items: center;
     gap: 8px;
+}
+
+.grow {
+    flex: 1;
+}
+
+.level-name {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.hint {
+    margin: 0;
+    font-size: 12px;
 }
 
 .control-row .ui-range,

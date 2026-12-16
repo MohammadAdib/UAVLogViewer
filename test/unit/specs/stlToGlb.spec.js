@@ -1,4 +1,8 @@
-import { stlToGlb, stlVertices } from "@/features/scene/lib/stlToGlb.js";
+import {
+    smoothGlb,
+    stlToGlb,
+    stlVertices,
+} from "@/features/scene/lib/stlToGlb.js";
 
 // one triangle, a dart pointing to -X (the nose of an STL vehicle model), 10 units wide along Y
 const TRIANGLE = [
@@ -43,6 +47,9 @@ function readGlb(buffer) {
         length: view.getUint32(8, true),
         json,
         positions: new Float32Array(buffer.slice(binAt, binAt + count * 12)),
+        normals: new Float32Array(
+            buffer.slice(binAt + count * 12, binAt + count * 24),
+        ),
     };
 }
 
@@ -75,6 +82,46 @@ describe("stlToGlb", () => {
         ]);
         expect(json.accessors[0].min).toEqual([-5, -1, -10]);
         expect(json.accessors[0].max).toEqual([5, 1, 10]);
+    });
+
+    // two triangles that share the edge along X, the second folded up by the angle
+    const fold = (degrees) => {
+        const a = (degrees * Math.PI) / 180;
+        return [
+            [
+                [0, 0, 0],
+                [0, -10, 0],
+                [10, 0, 0],
+            ],
+            [
+                [0, 0, 0],
+                [10, 0, 0],
+                [0, 10 * Math.cos(a), 10 * Math.sin(a)],
+            ],
+        ];
+    };
+    const cornerNormal = (normals, corner) =>
+        [...normals.slice(corner * 3, corner * 3 + 3)].map(
+            (v) => Math.round(v * 1000) / 1000 + 0,
+        );
+
+    test("shades a curve smoothly and keeps an edge sharp", () => {
+        const curve = readGlb(stlToGlb(binaryStl(fold(20)))).normals;
+        // the shared corners: 1st and 3rd of the first triangle, 1st and 2nd of the second
+        expect(cornerNormal(curve, 0)).toEqual(cornerNormal(curve, 3));
+        expect(cornerNormal(curve, 2)).toEqual(cornerNormal(curve, 4));
+        expect(cornerNormal(curve, 0)).not.toEqual(cornerNormal(curve, 1));
+
+        const edge = readGlb(stlToGlb(binaryStl(fold(90)))).normals;
+        expect(cornerNormal(edge, 0)).toEqual(cornerNormal(edge, 1));
+        expect(cornerNormal(edge, 0)).not.toEqual(cornerNormal(edge, 3));
+    });
+
+    test("smooths a model saved with one normal per triangle", () => {
+        const glb = stlToGlb(binaryStl(fold(20)));
+        const flat = glb.slice(0);
+        new Uint8Array(flat).fill(0, flat.byteLength - 6 * 12);
+        expect(new Uint8Array(smoothGlb(flat))).toEqual(new Uint8Array(glb));
     });
 
     test("refuses a file without triangles", () => {
