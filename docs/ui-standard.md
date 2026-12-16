@@ -94,6 +94,7 @@ collapseToggle.js); aria-expanded goes on the inner focusable child.
 ## Cesium
 
 Cesium's own widgets are restyled in `CesiumViewer.vue`'s global style block: the toolbar is
-one glass bar holding only recenter, the map provider picker and the settings gear; the clock
+one glass bar holding only the camera lock (`.on` while locked to the vehicle), reset view (the
+whole mission), the map provider picker and the settings gear; the clock
 dial reads its colours from the `.cesium-animation-theme*` rules; the timeline is dark, tinted by
 the flight modes.

@@ -135,6 +135,7 @@ import ColorCoderMode from "@/features/scene/lib/colorCoderMode.js";
 import ColorCoderRange from "@/features/scene/lib/colorCoderRange.js";
 import ColorCoderPlot from "@/features/scene/lib/colorCoderPlot.js";
 import { VehicleVisibility } from "@/features/scene/lib/vehicleVisibility.js";
+import { MouseSpeed } from "@/features/scene/lib/mouseSpeed.js";
 import { restoreVehicleModel } from "@/features/scene/lib/vehicleModel.js";
 import { logStartTime, zoneOfFlight } from "@/shared/lib/flightTime.js";
 
@@ -478,7 +479,7 @@ export default {
         },
         cameraType() {
             this.changeCamera();
-            this.updateRecenterButton();
+            this.updateLockButton();
         },
         // an STL uploaded or cleared in the settings (or restored from an earlier visit)
         "state.customModel"() {
@@ -525,13 +526,14 @@ export default {
         this.viewer = null; // Cesium viewer instance
         this.model = null; // Vehicle model
         this.vehicleVisibility = null; // lighting of the vehicle
+        this.mouseSpeed = null; // zoom and drag speed next to the vehicle
         this.hasLogTime = false;
         this.waypoints = null; // Autopilot Waypoints
         this.trajectory = null; // GPS trajectory (in degrees)
         this.fences = []; // Geo-fence entities
         this.correctedTrajectory = []; // GPS trajectory (Cartographic array)
         this.globeOpacityInterval = null;
-        this.recenterButton = null; // the toolbar's recenter button (addToolbarButtons)
+        this.lockButton = null; // the toolbar's camera lock (addToolbarButtons)
         this.flyingToVehicle = false; // set while followVehicle flies to the vehicle
         this.tornDown = false; // set when the component is destroyed (async setup checks it)
 
@@ -556,6 +558,7 @@ export default {
         // free the WebGL context (browsers only allow a few at a time)
         if (this.viewer && !this.viewer.isDestroyed()) {
             this.vehicleVisibility?.destroy();
+            this.mouseSpeed?.destroy();
             this.viewer.destroy();
         }
         this.viewer = null;
@@ -616,11 +619,19 @@ export default {
                     this.trajectoryUpdateTimeout = null;
                     this.viewer.scene.globe.enableLighting = true;
                     this.vehicleVisibility = new VehicleVisibility(this.viewer);
+                    this.mouseSpeed = new MouseSpeed(this.viewer, () =>
+                        this.model?.position?.getValue(
+                            this.viewer.clock.currentTime,
+                        ),
+                    );
                     this.viewer.scene.postRender.addEventListener(
                         this.onFrameUpdate,
                     );
                     this.viewer.camera.moveEnd.addEventListener(
                         this.updateScaleBar,
+                    );
+                    this.viewer.trackedEntityChanged.addEventListener(
+                        this.onTrackedEntityChanged,
                     );
                     this.viewer.scene.morphComplete.addEventListener(() => {
                         this.viewer.zoomTo(this.viewer.entities);
@@ -768,7 +779,7 @@ export default {
                 return new Viewer("cesiumContainer", {
                     homeButton: false,
                     geocoder: false,
-                    // the toolbar keeps the map provider, recenter and settings (addToolbarButtons)
+                    // the toolbar's buttons are in addToolbarButtons
                     sceneModePicker: false,
                     navigationHelpButton: false,
                     fullscreenButton: false,
@@ -1026,7 +1037,7 @@ export default {
                 this.plotFences(this.state.fences);
                 document.addEventListener("setzoom", this.onTimelineZoom);
                 // Open on the whole flight, framed at once behind the loading screen (whose tiles
-                // load next) rather than flown to. The recenter button follows the vehicle.
+                // load next) rather than flown to (resetView comes back to it).
                 this.state.cameraType = "free";
                 this.changeCamera();
                 this.fitTrajectoryBounds(0);
@@ -1159,20 +1170,27 @@ export default {
             }
             return button;
         },
-        // Recenter, then Cesium's map provider picker, then the settings. Nothing else: the
-        // scene mode, help and fullscreen buttons are off (createViewer), bathymetry is in the
-        // settings, and the 3D view stays open.
+        // The camera's two buttons (the lock on the vehicle, reset view), then Cesium's map provider
+        // picker, then the settings. Nothing else: the scene mode, help and fullscreen buttons are
+        // off (createViewer), bathymetry is in the settings, and the 3D view stays open.
         addToolbarButtons() {
             const fontAwesome = (name) =>
                 `<i class="fa-solid fa-${name}" aria-hidden="true"></i>`;
-            this.recenterButton = this.addToolbarButton({
-                id: "cesium-recenter-button",
-                title: "Follow the vehicle",
+            this.addToolbarButton({
+                id: "cesium-reset-view-button",
+                title: "Reset view: show the whole mission",
+                icon: fontAwesome("route"),
+                first: true,
+                onClick: this.resetView,
+            });
+            this.lockButton = this.addToolbarButton({
+                id: "cesium-lock-button",
+                title: "Lock the camera to the vehicle",
                 icon: fontAwesome("crosshairs"),
                 first: true,
-                onClick: this.recenter,
+                onClick: this.toggleCameraLock,
             });
-            this.updateRecenterButton();
+            this.updateLockButton();
             this.addToolbarButton({
                 id: "cesium-settings-button",
                 title: "3D view settings",
@@ -1182,23 +1200,31 @@ export default {
                 },
             });
         },
-        // One button for both views: following the vehicle, it shows the whole mission;
-        // otherwise it flies back to the vehicle and follows it.
-        recenter() {
+        // Locked, the camera moves with the vehicle; freed, it stays where it is.
+        toggleCameraLock() {
             if (!this.model) {
                 return;
             }
             if (this.cameraType === "follow") {
                 this.state.cameraType = "free";
-                this.changeCamera();
-                this.fitTrajectoryBounds();
+                // still on its way to the vehicle: stop there
+                this.viewer.camera.cancelFlight();
             } else {
                 this.followVehicle();
             }
         },
+        // The view the log opened on: the whole mission, with the camera free.
+        resetView() {
+            this.viewer.trackedEntity = undefined;
+            this.state.cameraType = "free";
+            this.fitTrajectoryBounds();
+        },
         // Fly to the follow view, then track the vehicle: setting the tracked entity alone jumps
-        // there. Another camera move (recenter again) cancels the flight, and with it the tracking.
+        // there. Another camera move (the lock again, reset view) cancels the flight, and with it
+        // the tracking.
         followVehicle() {
+            // something else Cesium tracks since a double-click on it (a waypoint)
+            this.viewer.trackedEntity = undefined;
             this.state.cameraType = "follow";
             this.flyingToVehicle = true;
             this.viewer
@@ -1208,19 +1234,26 @@ export default {
                     this.changeCamera();
                 });
         },
-        // the recenter button shows whether the camera follows the vehicle
-        updateRecenterButton() {
-            const button = this.recenterButton;
+        // Cesium tracks what is double-clicked, and nothing after a double-click beside it: the
+        // lock follows. Not while addModel replaces the vehicle, which keeps its lock.
+        onTrackedEntityChanged(entity) {
+            if (this.model) {
+                this.state.cameraType =
+                    entity === this.model ? "follow" : "free";
+            }
+        },
+        // the lock button shows whether the camera is locked to the vehicle
+        updateLockButton() {
+            const button = this.lockButton;
             if (!button) {
                 return;
             }
-            const following = this.cameraType === "follow";
-            button.classList.toggle("on", following);
-            button.title = following
-                ? "Show the whole mission"
-                : "Follow the vehicle";
-            button.setAttribute("aria-label", button.title);
-            button.setAttribute("aria-pressed", String(following));
+            const locked = this.cameraType === "follow";
+            button.classList.toggle("on", locked);
+            button.title = locked
+                ? "Free the camera"
+                : "Lock the camera to the vehicle";
+            button.setAttribute("aria-pressed", String(locked));
         },
         plotBathymetryLayer() {
             this.plotBathymetry()
@@ -1281,16 +1314,17 @@ export default {
             }
             return false;
         },
-        // Track the vehicle in follow mode, nothing otherwise. Calling it again changes nothing
+        // Track the vehicle in follow mode, and no longer otherwise. Calling it again changes nothing
         // (it used to stop following when it was called twice, so following took two clicks).
         changeCamera() {
             if (!this.viewer || this.flyingToVehicle) {
                 return;
             }
-            const target =
-                this.cameraType === "follow" ? this.model : undefined;
-            if (this.viewer.trackedEntity !== target) {
-                this.viewer.trackedEntity = target;
+            if (this.cameraType === "follow") {
+                this.viewer.trackedEntity = this.model;
+            } else if (this.viewer.trackedEntity === this.model) {
+                // the camera stays where it is
+                this.viewer.trackedEntity = undefined;
             }
         },
         // duration: of the camera's flight there, in seconds (0 jumps there)
@@ -1326,7 +1360,12 @@ export default {
             const sphere = BoundingSphere.fromPoints(cartesians);
             // x1.5 -> flight fills ~2/3 of the view; floor radius 50 m -> view never under ~100 m
             sphere.radius = Math.max(sphere.radius * 1.5, 50);
-            this.viewer.camera.flyToBoundingSphere(sphere, { duration });
+            this.viewer.camera.flyToBoundingSphere(sphere, {
+                duration,
+                // moveEnd does not always come: after following the vehicle, rounding errors keep
+                // Cesium's camera "moving"
+                complete: this.updateScaleBar,
+            });
         },
         updateScaleBar() {
             // Traditional map scale bar (bottom-right): measure the ground distance spanned by
@@ -2161,7 +2200,10 @@ export default {
         // =========================================================================
         async addModel() {
             if (this.model) {
-                this.viewer.entities.remove(this.model);
+                const replaced = this.model;
+                // first: removing the tracked vehicle would free the camera (onTrackedEntityChanged)
+                this.model = null;
+                this.viewer.entities.remove(replaced);
             }
             this.sampledPos = this.buildSampledPositionProperty();
             const sampledOrientation = this.buildSampledOrientationProperty();
@@ -2863,7 +2905,7 @@ export default {
     font-family: var(--font);
 }
 
-/* TOOLBAR (top right): recenter, map provider, settings, as one glass bar */
+/* TOOLBAR (top right): camera lock, reset view, map provider, settings, as one glass bar */
 
 .cesium-viewer-toolbar {
     top: 10px;
@@ -2924,7 +2966,7 @@ export default {
     transform: scale(0.95);
 }
 
-/* recenter while following the vehicle */
+/* the camera locked to the vehicle */
 .cesium-viewer-toolbar .cesium-toolbar-button.on {
     border-color: transparent;
     background: var(--accent);

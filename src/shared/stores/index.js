@@ -71,7 +71,7 @@ export const store = reactive({
     attitudeSources: {},
     attitudeSource: null,
     showWaypoints: true,
-    // the 3D view opens on the whole flight; recenter switches to "follow" and back
+    // the 3D view opens on the whole flight with the camera free; "follow" locks it to the vehicle
     cameraType: "free",
     expressions: [], // holds message name
     expressionErrors: [],
