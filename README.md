@@ -5,7 +5,7 @@ logs. This fork, in a dark redesign: <https://titan-dynamics.github.io/UAVLogVie
 (deployed from `main` by `.github/workflows/deploy.yml`). The original:
 [plot.ardupilot.org](http://plot.ardupilot.org).
 
-<img width="2880" height="1728" alt="image" src="https://github.com/user-attachments/assets/31749b19-7337-4d36-9cc9-7661b53e249a" />
+![Screenshot of UAV Log Viewer](https://github.com/user-attachments/assets/31749b19-7337-4d36-9cc9-7661b53e249a)
 
 ## Contents
 
